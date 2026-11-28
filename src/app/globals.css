@@ -358,11 +358,12 @@ footer nav{flex-wrap:wrap}
 :root[data-theme="dark"]{--glint:rgba(255,255,255,.09);
   --lift:0 1px 2px rgba(0,0,0,.4),0 12px 28px -14px rgba(0,0,0,.7),0 44px 90px -40px rgba(124,152,255,.3)}
 
-/* light field: a canvas when WebGL is there, this gradient when it isn't */
-.backdrop{position:absolute;inset:0 0 auto;height:min(1100px,130vh);z-index:-1;pointer-events:none;overflow:hidden;
-  background:radial-gradient(60% 46% at 50% 38%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 72%)}
-.backdrop canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .9s ease}
-.backdrop canvas.on{opacity:1}
+/* light behind the hero: two soft pools that drift slowly */
+.backdrop{position:absolute;inset:0 0 auto;height:min(1100px,130vh);z-index:-1;pointer-events:none;overflow:hidden}
+.backdrop::before,.backdrop::after{content:"";position:absolute;will-change:transform}
+.backdrop::before{width:min(1100px,170vw);aspect-ratio:1;left:50%;top:-8%;margin-left:max(-780px,-120vw);background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 34%,transparent),transparent);animation:pool 19s ease-in-out infinite alternate}
+.backdrop::after{width:min(900px,150vw);aspect-ratio:1;left:50%;top:10%;margin-left:min(-60px,-10vw);background:radial-gradient(closest-side,color-mix(in srgb,#5BC8FF 30%,transparent),transparent);animation:pool 23s ease-in-out infinite alternate-reverse}
+@keyframes pool{from{transform:translate(-6%,-4%) scale(.92)}to{transform:translate(8%,7%) scale(1.08)}}
 .ticker{background:color-mix(in srgb,var(--surface) 62%,transparent)}
 
 /* glass card */
@@ -413,6 +414,49 @@ footer nav{flex-wrap:wrap}
 @keyframes reveal{from{opacity:0;transform:translateY(26px) scale(.975)}to{opacity:1;transform:none}}
 @keyframes phonein{from{opacity:0;transform:rotateY(-42deg) rotateX(10deg) translateY(40px)}to{opacity:1;transform:rotateY(-12deg) rotateX(4deg)}}
 
-@media (prefers-reduced-motion:reduce){.screen{transform:none;transition:none}.backdrop canvas{transition:none}.screen.flash,#spin.idle{animation:none}.word{will-change:auto}}
+@media (prefers-reduced-motion:reduce){.screen{transform:none;transition:none}.backdrop::before,.backdrop::after{animation:none}.screen.flash,#spin.idle{animation:none}.word{will-change:auto}}
 /* the taller drum must not push the spin button off a phone's first screen */
 @media (max-width:700px){.hero{padding-top:34px;gap:22px}.screen{padding-top:30px;gap:18px}}
+
+/* ---------- round 2: the reel window, bolder button, sound switch ---------- */
+/* The reel sits in a dark glass window in both themes, like looking into the machine. */
+.drum{border-radius:22px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(70% 90% at 50% 50%,#1B2A66,#0A0D18 70%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 14%,transparent),0 1px 0 1px var(--glint),0 26px 50px -26px color-mix(in srgb,var(--accent) 75%,transparent)}
+.drum canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:0;transition:opacity .6s ease}
+.drum canvas.on{opacity:1}
+.drum .glass{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,0) 30%),linear-gradient(0deg,rgba(0,0,0,.5),transparent 26%),linear-gradient(rgba(0,0,0,.45),transparent 24%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.22)}
+.drum::before,.drum::after{background:#9DB2FF;opacity:1;width:16px;z-index:1;box-shadow:0 0 12px #6F8CFF}
+.drum::before{left:12px}.drum::after{right:12px}
+.drum .word{color:#fff;padding-inline:38px}
+@media (max-width:700px){.reel{font-size:29px}.drum .word{padding-inline:30px}}
+.drum .word.idle{color:rgba(255,255,255,.66)}
+.drum .word.landed span{color:#D6DFFF;text-shadow:0 0 34px rgba(111,140,255,.95),0 0 3px rgba(111,140,255,.6)}
+
+/* landing: the whole card gives a small thump */
+@keyframes flash{0%{scale:1;box-shadow:inset 0 1px 0 var(--glint),0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent),var(--lift)}
+  22%{scale:1.014}55%{scale:1}100%{scale:1;box-shadow:inset 0 1px 0 var(--glint),0 0 0 28px transparent,var(--lift)}}
+
+/* on touch screens there is no pointer to lean toward, so the waiting card sways slowly instead */
+@media (hover:none){.screen{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--surface) 86%,transparent)}}
+@media (hover:none) and (prefers-reduced-motion:no-preference){.screen:not(.has-idea):not(.flash){animation:sway 9s ease-in-out infinite}}
+@keyframes sway{0%,100%{transform:rotateX(1.6deg) rotateY(-2.2deg)}50%{transform:rotateX(-1.2deg) rotateY(2.2deg)}}
+
+/* the spin button is the one loud thing on the page */
+#spin{color:#fff;background:linear-gradient(#4168F2,#1F45D6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.18),0 14px 30px -10px rgba(36,80,230,.75)}
+#spin:hover{opacity:1;filter:brightness(1.08)}
+#spin:active{transform:translateY(1px) scale(.98)}
+@keyframes breathe{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.18),0 14px 30px -10px rgba(36,80,230,.75),0 0 0 0 rgba(65,104,242,.5)}
+  50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.18),0 14px 30px -10px rgba(36,80,230,.75),0 0 0 12px rgba(65,104,242,0)}}
+
+/* sound switch, top right of the card */
+.soundbtn{position:absolute;top:8px;right:10px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.soundbtn:hover{background:var(--raise);color:var(--fg)}
+.soundbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.soundbtn[aria-pressed="false"]{color:var(--dim)}
+.sticker.s2{right:54px}
+@media (max-width:700px){.screen{padding-top:46px}}
+@media (prefers-reduced-motion:reduce){.drum canvas{transition:none}}

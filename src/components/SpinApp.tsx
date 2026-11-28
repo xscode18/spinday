@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Backdrop, { backdropFx } from "@/components/Backdrop";
+import ReelStage, { stageFx } from "@/components/ReelStage";
+import { chime, setSoundMuted, soundMuted, tap, tick, whoosh } from "@/components/sound";
 import Footer from "@/components/Footer";
 import { makeClip } from "@/components/clip";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -65,6 +66,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
   const [menu, setMenu] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [landKey, setLandKey] = useState(0);
+  const [sound, setSound] = useState(true);
   const [nextDrop, setNextDrop] = useState("Next update soon");
   const [clipBusy, setClipBusy] = useState(false);
   const [networkUsed, setNetworkUsed] = useState(false);
@@ -178,6 +180,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
       flipTo("Your next move", names[2] ?? "", 0, "idle");
     }
     (async () => {
+      setSound(!soundMuted());
       let saved: Filters | null = null;
       try { saved = JSON.parse(store.get(PICKS_KEY) ?? "null"); } catch { /* ignore */ }
       if (saved && typeof saved === "object") {
@@ -215,8 +218,10 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
   }, [flipTo, loadMe, toast, showIdea, names, ghost]);
 
   /* ---------- filters (remembered in this browser) ---------- */
-  const choose = (key: keyof Filters, v: string) =>
+  const choose = (key: keyof Filters, v: string) => {
+    tap();
     setFilters((f) => { const next = { ...f, [key]: v }; store.set(PICKS_KEY, JSON.stringify(next)); return next; });
+  };
   const closeAsk = () => { setAsk(null); store.set(PICKS_KEY, JSON.stringify(filters)); };
   const answer = (key: keyof Filters, v: string) => {
     choose(key, v);
@@ -249,11 +254,13 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
 
     setSpinning(true);
     setKicker("Spinning…");
-    backdropFx.energy = 1;
+    stageFx.energy = 1;
+    tap();
+    whoosh();
     const res = await fetch("/api/spin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(filters) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
-      backdropFx.energy = 0;
+      stageFx.energy = 0;
       setSpinning(false);
       setKicker("Today you're going to…");
       if (j.wallet) setMe((m) => (m ? { ...m, wallet: j.wallet } : m));
@@ -276,13 +283,15 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
       seq.push(pick.name);
       for (let k = 0; k < 34; k++) {
         const p = k / 34, ms = Math.round(45 + Math.pow(p, 3) * 330);
-        if (k === 26) backdropFx.energy = 0.35;
+        if (k === 26) stageFx.energy = 0.35;
+        tick(p);
         await flipTo(seq[k], seq[k + 1], ms);
       }
     }
     await flipTo(pick.name, ghost(pick.name), reduce.current ? 0 : 520, "landed");
-    backdropFx.energy = 0;
-    backdropFx.pulse = 1;
+    stageFx.energy = 0;
+    stageFx.pulse = 1;
+    chime();
     setKicker("Today you're going to…");
     setSpinning(false);
     showIdea(pick);
@@ -391,6 +400,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
   };
 
   const lock = () => {
+    tap();
     setLocked(true);
     savePlan(true, checked);
     toast("Locked in. Day 1 of your streak.");
@@ -432,6 +442,13 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     setClipBusy(false);
   };
 
+  const toggleSound = () => {
+    const on = !sound;
+    setSoundMuted(!on);
+    setSound(on);
+    if (on) tap();
+  };
+
   /* The card leans a little toward a mouse pointer and a soft highlight follows it. Touch screens skip this. */
   const tilt = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || reduce.current) return;
@@ -469,7 +486,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
 
   return (
     <>
-      <Backdrop />
+      <div className="backdrop" aria-hidden="true" />
       {demo && <div className="notice"><b>Preview mode.</b> Sign-in and payments are pretend until the accounts are connected.</div>}
       <header className="topbar">
         <div className="in">
@@ -519,8 +536,11 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
           <div className={`screen${idea ? " has-idea" : ""}`} ref={screenRef} onPointerMove={tilt} onPointerLeave={untilt}>
             <span className="sticker s1">1 free spin daily</span>
             <span className="sticker s2">New ideas weekly</span>
+            <button className="soundbtn" type="button" aria-pressed={sound} aria-label={sound ? "Mute sounds" : "Turn sounds on"} title={sound ? "Mute sounds" : "Turn sounds on"} onClick={toggleSound}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />{sound ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /> : <path d="m16 9.5 5 5m0-5-5 5" />}</svg>
+            </button>
             <div className="kicker">{kicker}</div>
-            <div className="drum"><div className="reel" ref={reelRef} aria-hidden="true" /></div>
+            <div className="drum"><ReelStage /><div className="reel" ref={reelRef} aria-hidden="true" /><i className="glass" aria-hidden="true" /></div>
             <p className="sr" role="status">{spinning ? "Spinning" : idea ? `You landed on: ${idea.name}` : ""}</p>
             <div className="cta">
               <button className={`btn${!idea && !spinning ? " idle" : ""}`} id="spin" disabled={spinning || !me} onClick={spin}>{spinLabel}</button>
