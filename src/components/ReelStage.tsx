@@ -3,76 +3,70 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The soft light field behind the hero: one full-screen triangle and one small fragment shader (no 3D library).
- * It is drawn at a low resolution and scaled up, stops when it scrolls out of view or the tab is hidden,
- * draws a single still frame for people who ask for reduced motion, and falls back to a CSS gradient without WebGL.
+ * The inside of the reel window: dust that drifts up behind the words, stretches into light streaks while the reel
+ * turns, and a ring of light when it lands. One full-screen triangle and one small fragment shader, no 3D library.
+ * It draws at reduced resolution, stops when off screen or in a hidden tab, shows one still frame for people who
+ * ask for reduced motion, and leaves the CSS background showing when WebGL is missing.
  */
 
-/** Shared with the spinner: `energy` speeds the drift up while the reel turns, `pulse` is the flash when it lands. */
-export const backdropFx = { energy: 0, pulse: 0 };
+/** Shared with the spinner: `energy` is how hard the reel is turning (0 to 1), `pulse` is the flash when it lands. */
+export const stageFx = { energy: 0, pulse: 0 };
 
 const VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
 const FRAG = `
 precision mediump float;
 uniform vec2 u_res;
-uniform float u_time, u_drift, u_energy, u_pulse, u_dark;
-uniform vec3 u_bg, u_accent;
+uniform float u_time, u_drift, u_energy, u_pulse;
 uniform vec2 u_ptr;
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p){
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y);
-}
-/* One layer of soft out-of-focus dots drifting upward. */
-float dots(vec2 p, float scale, float speed, float seed){
-  vec2 q = p * scale + vec2(seed * 7.3, u_drift * speed + seed);
-  vec2 id = floor(q), f = fract(q) - .5;
-  float r = hash(id + seed);
-  vec2 off = (vec2(hash(id + 3.1), hash(id + 9.7)) - .5) * .55;
-  float size = mix(.05, .16, hash(id + 5.5));
-  float d = length(f - off);
-  return smoothstep(size, size * .35, d) * step(.55, r) * (.35 + .65 * hash(id + 1.3));
+
+/* One depth of dust. Each column moves at its own pace; spinning squashes the pattern vertically, which draws the
+   round dots out into streaks. */
+float layer(vec2 p, float scale, float speed, float seed){
+  float stretch = 1. + u_energy * 9.;
+  vec2 q = vec2(p.x * scale + seed * 3.7, p.y * scale / stretch);
+  float cx = floor(q.x);
+  q.y += hash(vec2(cx, seed)) * 17. - u_drift * speed * (.6 + .8 * hash(vec2(cx, seed + 1.)));
+  vec2 id = vec2(cx, floor(q.y)), f = fract(q) - .5;
+  f.x += (hash(id + seed + 4.) - .5) * .5;
+  float w = mix(.05, .13, hash(id + 2.));
+  return smoothstep(w, w * .15, length(f)) * step(.58, hash(id + seed)) * (.35 + .65 * hash(id + 7.));
 }
 void main(){
   vec2 uv = gl_FragCoord.xy / u_res;
   vec2 p = (gl_FragCoord.xy - .5 * u_res) / u_res.y;
-  p += u_ptr * .02;
-  float t = u_time;
+  vec3 blue = vec3(.36, .50, 1.), ice = vec3(.80, .86, 1.);
 
-  /* Slow folded noise: the moving light. */
-  float n = noise(p * 1.4 + vec2(t * .05, -t * .035));
-  float m = noise(p * 2.3 + vec2(-t * .04, t * .03) + n * 1.6);
+  /* The window is a slice of a cylinder: lit across the middle, falling away to the top and bottom. */
+  float cyl = cos((uv.y - .5) * 3.14159);
+  vec3 col = vec3(.030, .038, .070) * (.3 + 1.1 * cyl);
 
-  /* A pool of light behind the reel that fades to the plain page colour at the bottom edge. */
-  float pool = smoothstep(1.05, 0., length((uv - vec2(.5, .62)) * vec2(1., 1.25)));
-  float fade = smoothstep(0., .4, uv.y);
-  float glow = pool * (.09 + .2 * m) * (1. + u_energy * .7 + u_pulse * 1.2);
+  /* Glow behind the centred word. */
+  vec2 g = p * vec2(.5, 2.1);
+  col += blue * exp(-dot(g, g) * 3.) * (.20 + .25 * u_energy + .55 * u_pulse);
 
-  vec3 tint = mix(u_accent, vec3(.42, .78, 1.), n * .6);
-  vec3 col = mix(u_bg, tint, clamp(glow * fade, 0., .5));
+  float d = layer(p + u_ptr * .01, 9., .35, 1.) * .45
+          + layer(p + u_ptr * .02, 6., .55, 2.) * .7
+          + layer(p + u_ptr * .04, 3.6, .85, 3.);
+  col += mix(blue, ice, .55) * d * (.42 + .5 * u_energy) * cyl;
 
-  /* Three depths of dust; nearer layers are larger, move faster and shift more with the pointer. */
-  float d = dots(p + u_ptr * .010, 5., .10, 1.) * .5
-          + dots(p + u_ptr * .025, 3.2, .16, 2.) * .7
-          + dots(p + u_ptr * .050, 2., .24, 3.);
-  float da = d * fade * (.10 + .10 * u_energy + .12 * u_pulse);
-  col = mix(col, mix(u_accent, vec3(1.), u_dark * .35), clamp(da, 0., .4));
+  /* Ribs on the drum's surface: evenly spaced around the cylinder, so they bunch up toward the top and bottom
+     edges as they turn. This is what makes the window read as a curved, rotating thing. */
+  float ang = asin(clamp((uv.y - .5) * 2., -1., 1.));
+  float rib = abs(fract(ang * 2.6 - u_drift * .06) - .5);
+  col += blue * smoothstep(.035, 0., rib) * (.05 + .16 * u_energy) * cyl;
 
-  col += (hash(gl_FragCoord.xy + t) - .5) / 160.;
+  /* Landing: a ring of light opens out from the centre. */
+  float r = (1. - u_pulse) * 1.9;
+  float ring = smoothstep(.09, 0., abs(length(p * vec2(1., 2.6)) - r)) * u_pulse;
+  col += ice * ring * .55;
+
+  col += (hash(gl_FragCoord.xy + u_time) - .5) / 120.;
   gl_FragColor = vec4(col, 1.);
 }`;
 
-function cssColor(name: string): [number, number, number] {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const m = /^#([0-9a-f]{6})$/i.exec(v);
-  if (!m) return [0.5, 0.5, 0.5];
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
-
-export default function Backdrop() {
+export default function ReelStage() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -99,10 +93,9 @@ export default function Backdrop() {
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    const U = { res: u("u_res"), time: u("u_time"), drift: u("u_drift"), energy: u("u_energy"), pulse: u("u_pulse"), dark: u("u_dark"), bg: u("u_bg"), accent: u("u_accent"), ptr: u("u_ptr") };
+    const U = { res: u("u_res"), time: u("u_time"), drift: u("u_drift"), energy: u("u_energy"), pulse: u("u_pulse"), ptr: u("u_ptr") };
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const dark = matchMedia("(prefers-color-scheme: dark)");
     const coarse = matchMedia("(pointer: coarse)").matches;
     const frameMs = coarse ? 1000 / 30 : 1000 / 60;
 
@@ -110,16 +103,10 @@ export default function Backdrop() {
     let last = 0, time = Math.random() * 40, drift = time, energy = 0;
     const ptr = [0, 0], ptrTo = [0, 0];
 
-    const colors = () => {
-      const bg = cssColor("--bg");
-      gl.uniform3fv(U.bg, bg);
-      gl.uniform3fv(U.accent, cssColor("--accent"));
-      gl.uniform1f(U.dark, bg[0] + bg[1] + bg[2] < 1.2 ? 1 : 0);
-    };
     const size = () => {
-      // Soft shapes only, so a fraction of the screen's pixels is plenty; capped so big monitors stay cheap.
+      // Soft shapes only, so one canvas pixel per CSS pixel is plenty; capped so wide screens stay cheap.
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      const scale = Math.min(0.6, Math.sqrt(420000 / Math.max(1, w * h)));
+      const scale = Math.min(1, Math.sqrt(300000 / Math.max(1, w * h)));
       canvas.width = Math.max(2, Math.round(w * scale));
       canvas.height = Math.max(2, Math.round(h * scale));
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -129,7 +116,7 @@ export default function Backdrop() {
       gl.uniform1f(U.time, time);
       gl.uniform1f(U.drift, drift);
       gl.uniform1f(U.energy, energy);
-      gl.uniform1f(U.pulse, backdropFx.pulse);
+      gl.uniform1f(U.pulse, stageFx.pulse);
       gl.uniform2f(U.ptr, ptr[0], ptr[1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
@@ -139,10 +126,10 @@ export default function Backdrop() {
       if (dt < frameMs - 2) return;
       last = now;
       const s = Math.min(dt, 100) / 1000;
-      energy += (backdropFx.energy - energy) * Math.min(1, s * 4);
-      backdropFx.pulse = Math.max(0, backdropFx.pulse - s * 1.1);
+      energy += (stageFx.energy - energy) * Math.min(1, s * 4);
+      stageFx.pulse = Math.max(0, stageFx.pulse - s * 1.1);
       time += s;
-      drift += s * (1 + energy * 9);
+      drift += s * (1 + energy * 26);
       ptr[0] += (ptrTo[0] - ptr[0]) * 0.06;
       ptr[1] += (ptrTo[1] - ptr[1]) * 0.06;
       draw();
@@ -156,7 +143,6 @@ export default function Backdrop() {
     };
 
     const onResize = () => { size(); if (!raf) draw(); };
-    const onTheme = () => { colors(); if (!raf) draw(); };
     const onPtr = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       ptrTo[0] = (e.clientX / innerWidth) * 2 - 1;
@@ -170,10 +156,8 @@ export default function Backdrop() {
     addEventListener("resize", onResize);
     addEventListener("pointermove", onPtr, { passive: true });
     reduce.addEventListener("change", sync);
-    dark.addEventListener("change", onTheme);
     canvas.addEventListener("webglcontextlost", onLost);
 
-    colors();
     size();
     draw();
     canvas.classList.add("on");
@@ -186,14 +170,9 @@ export default function Backdrop() {
       removeEventListener("resize", onResize);
       removeEventListener("pointermove", onPtr);
       reduce.removeEventListener("change", sync);
-      dark.removeEventListener("change", onTheme);
       canvas.removeEventListener("webglcontextlost", onLost);
     };
   }, []);
 
-  return (
-    <div className="backdrop" aria-hidden="true">
-      <canvas ref={ref} />
-    </div>
-  );
+  return <canvas ref={ref} aria-hidden="true" />;
 }

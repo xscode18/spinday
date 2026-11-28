@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Backdrop, { backdropFx } from "@/components/Backdrop";
+import ReelStage, { stageFx } from "@/components/ReelStage";
+import { buzz, chime, setSoundMuted, soundMuted, tap, tick, whoosh } from "@/components/sound";
 import Footer from "@/components/Footer";
 import { makeClip } from "@/components/clip";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -10,7 +11,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 interface GuideStep { t: string; min?: string; d?: string; go?: [string, string][]; script?: string }
 interface Guide { phases: { when: string; sub: string; steps: GuideStep[] }[]; pricing: [string, string, string][]; pricenote: string; mistakes: string[] }
 type Plan = { kind: "full"; guide: Guide } | { kind: "short"; steps: string[]; tools: string[] };
-interface Idea { id: string; name: string; how: string; real: string; earn: string; cost: string; time: 1 | 2 | 3; diff: string; plan: Plan }
+interface Idea { id: string; name: string; how: string; real: string; earn: string; later?: string; laterWhen?: string; cost: string; time: 1 | 2 | 3; diff: string; plan: Plan }
 interface Wallet { freeLeft: boolean; credits: number; unlimited?: boolean }
 interface Me { signedIn: boolean; email?: string | null; wallet?: Wallet; streak?: number; last?: Idea | null }
 type Filters = { time: string; budget: string; kind: string; diff: string };
@@ -46,9 +47,9 @@ const store = {
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
-interface Props { names: string[]; demo: boolean; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
+interface Props { names: string[]; demo: boolean; testSpins: boolean; holiday?: "xmas" | null; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
 
-export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
+export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
   const [filters, setFilters] = useState<Filters>({ time: "2", budget: "0", kind: "any", diff: "any" });
   const [me, setMe] = useState<Me | null>(null);
   const [idea, setIdea] = useState<Idea | null>(null);
@@ -65,6 +66,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
   const [menu, setMenu] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [landKey, setLandKey] = useState(0);
+  const [sound, setSound] = useState(true);
   const [nextDrop, setNextDrop] = useState("Next update soon");
   const [clipBusy, setClipBusy] = useState(false);
   const [networkUsed, setNetworkUsed] = useState(false);
@@ -178,6 +180,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
       flipTo("Your next move", names[2] ?? "", 0, "idle");
     }
     (async () => {
+      setSound(!soundMuted());
       let saved: Filters | null = null;
       try { saved = JSON.parse(store.get(PICKS_KEY) ?? "null"); } catch { /* ignore */ }
       if (saved && typeof saved === "object") {
@@ -215,8 +218,10 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
   }, [flipTo, loadMe, toast, showIdea, names, ghost]);
 
   /* ---------- filters (remembered in this browser) ---------- */
-  const choose = (key: keyof Filters, v: string) =>
+  const choose = (key: keyof Filters, v: string) => {
+    tap();
     setFilters((f) => { const next = { ...f, [key]: v }; store.set(PICKS_KEY, JSON.stringify(next)); return next; });
+  };
   const closeAsk = () => { setAsk(null); store.set(PICKS_KEY, JSON.stringify(filters)); };
   const answer = (key: keyof Filters, v: string) => {
     choose(key, v);
@@ -247,15 +252,24 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     if (spinning || !me) return;
     if (me.wallet && !me.wallet.unlimited && !me.wallet.freeLeft && me.wallet.credits < 1) { setModal("pay"); return; }
 
+    // Whatever goes wrong below (no signal, a browser quirk), the button must never be left stuck.
+    const stop = () => {
+      stageFx.energy = 0;
+      document.documentElement.classList.remove("spinning");
+      setSpinning(false);
+      setKicker("Today you're going to…");
+    };
     setSpinning(true);
     setKicker("Spinning…");
-    backdropFx.energy = 1;
+    stageFx.energy = 1;
+    document.documentElement.classList.add("spinning");
+    tap();
+    whoosh();
+    try {
     const res = await fetch("/api/spin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(filters) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
-      backdropFx.energy = 0;
-      setSpinning(false);
-      setKicker("Today you're going to…");
+      stop();
       if (j.wallet) setMe((m) => (m ? { ...m, wallet: j.wallet } : m));
       if (j.error === "nospins") { setNetworkUsed(false); setModal("pay"); }
       else if (j.error === "network") { setNetworkUsed(true); setModal("pay"); }
@@ -276,18 +290,23 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
       seq.push(pick.name);
       for (let k = 0; k < 34; k++) {
         const p = k / 34, ms = Math.round(45 + Math.pow(p, 3) * 330);
-        if (k === 26) backdropFx.energy = 0.35;
+        if (k === 26) stageFx.energy = 0.35;
+        tick(p);
         await flipTo(seq[k], seq[k + 1], ms);
       }
     }
     await flipTo(pick.name, ghost(pick.name), reduce.current ? 0 : 520, "landed");
-    backdropFx.energy = 0;
-    backdropFx.pulse = 1;
-    setKicker("Today you're going to…");
-    setSpinning(false);
+    stop();
+    stageFx.pulse = 1;
+    chime();
+    buzz();
     showIdea(pick);
     setLandKey((k) => k + 1);
     celebrate();
+    } catch {
+      stop();
+      toast("Couldn't reach SpinDay. Your spin wasn't used. Check your connection and try again.");
+    }
   }, [spinning, me, filters, names, flipTo, celebrate, toast, showIdea, ghost]);
 
   const afterSignIn = useCallback(async () => {
@@ -391,6 +410,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
   };
 
   const lock = () => {
+    tap();
     setLocked(true);
     savePlan(true, checked);
     toast("Locked in. Day 1 of your streak.");
@@ -432,6 +452,13 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     setClipBusy(false);
   };
 
+  const toggleSound = () => {
+    const on = !sound;
+    setSoundMuted(!on);
+    setSound(on);
+    if (on) tap();
+  };
+
   /* The card leans a little toward a mouse pointer and a soft highlight follows it. Touch screens skip this. */
   const tilt = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || reduce.current) return;
@@ -469,7 +496,8 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
 
   return (
     <>
-      <Backdrop />
+      <div className={`backdrop${holiday ? ` ${holiday}` : ""}`} aria-hidden="true" />
+      {testSpins && <div className="notice"><b>Test site.</b> Unlimited free spins here, and they don&apos;t count toward streaks or the leaderboard.</div>}
       {demo && <div className="notice"><b>Preview mode.</b> Sign-in and payments are pretend until the accounts are connected.</div>}
       <header className="topbar">
         <div className="in">
@@ -514,13 +542,17 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
       <div className="ticker" aria-hidden="true"><div>{"ONE FREE SPIN EVERY DAY   ·   NEW IDEAS EVERY SEVEN DAYS   ·   NO COURSES   ·   NO GURUS   ·   SPIN   ·   ACT   ·   REPEAT   ·   ".repeat(2)}</div></div>
 
       <main id="main">
-        <div className="in hero" id="top">
+        <div className={`in hero${holiday ? ` ${holiday}` : ""}`} id="top">
+          {holiday === "xmas" && <p className="festive"><span aria-hidden="true">❄</span> Merry Christmas from SpinDay</p>}
           <h1 className="headline">Stop scrolling. <mark>Spin</mark> for today&apos;s money move.</h1>
           <div className={`screen${idea ? " has-idea" : ""}`} ref={screenRef} onPointerMove={tilt} onPointerLeave={untilt}>
             <span className="sticker s1">1 free spin daily</span>
             <span className="sticker s2">New ideas weekly</span>
+            <button className="soundbtn" type="button" aria-pressed={sound} aria-label={sound ? "Mute sounds" : "Turn sounds on"} title={sound ? "Mute sounds" : "Turn sounds on"} onClick={toggleSound}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />{sound ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /> : <path d="m16 9.5 5 5m0-5-5 5" />}</svg>
+            </button>
             <div className="kicker">{kicker}</div>
-            <div className="drum"><div className="reel" ref={reelRef} aria-hidden="true" /></div>
+            <div className="drum"><ReelStage /><div className="reel" ref={reelRef} aria-hidden="true" /><i className="glass" aria-hidden="true" /></div>
             <p className="sr" role="status">{spinning ? "Spinning" : idea ? `You landed on: ${idea.name}` : ""}</p>
             <div className="cta">
               <button className={`btn${!idea && !spinning ? " idle" : ""}`} id="spin" disabled={spinning || !me} onClick={spin}>{spinLabel}</button>
@@ -535,6 +567,14 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
                     <div className="stat" key={k}><small>{k}</small><strong>{v}</strong></div>
                   ))}
                 </div>
+                {idea.later && (
+                  <div className="later">
+                    <small>Where this can go</small>
+                    <strong>{idea.later}<span> a month</span></strong>
+                    <p>Some people who stick with this for {idea.laterWhen} get here. Most earn less, and nothing is guaranteed.</p>
+                    <svg viewBox="0 0 120 48" aria-hidden="true"><path d="M2 44 C 30 43, 52 38, 72 26 S 104 6, 118 3" /><circle cx="118" cy="3" r="2.6" /></svg>
+                  </div>
+                )}
                 <p className="realtalk"><b>Real talk</b>{idea.real}</p>
                 {!signedIn && (
                   <form className="savestreak" onSubmit={(e) => emailSignIn(e, saveEmail)} noValidate>
@@ -648,7 +688,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
           </div>
         </div></section>
       </main>
-      <Footer />
+      <Footer credit={holiday === "xmas" ? <>Background photo of St. Moritz by <a href="https://unsplash.com/@muolor" rel="noopener">Renato Muolo</a> on <a href="https://unsplash.com/photos/_6QrtnCWW2I" rel="noopener">Unsplash</a>.</> : undefined} />
 
       {ask !== null && (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="askt">

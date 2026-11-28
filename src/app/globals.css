@@ -358,11 +358,12 @@ footer nav{flex-wrap:wrap}
 :root[data-theme="dark"]{--glint:rgba(255,255,255,.09);
   --lift:0 1px 2px rgba(0,0,0,.4),0 12px 28px -14px rgba(0,0,0,.7),0 44px 90px -40px rgba(124,152,255,.3)}
 
-/* light field: a canvas when WebGL is there, this gradient when it isn't */
-.backdrop{position:absolute;inset:0 0 auto;height:min(1100px,130vh);z-index:-1;pointer-events:none;overflow:hidden;
-  background:radial-gradient(60% 46% at 50% 38%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 72%)}
-.backdrop canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .9s ease}
-.backdrop canvas.on{opacity:1}
+/* light behind the hero: two soft pools that drift slowly */
+.backdrop{position:absolute;inset:0 0 auto;height:min(1100px,130vh);z-index:-1;pointer-events:none;overflow:hidden}
+.backdrop::before,.backdrop::after{content:"";position:absolute;will-change:transform}
+.backdrop::before{width:min(1100px,170vw);aspect-ratio:1;left:50%;top:-8%;margin-left:max(-780px,-120vw);background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 34%,transparent),transparent);animation:pool 19s ease-in-out infinite alternate}
+.backdrop::after{width:min(900px,150vw);aspect-ratio:1;left:50%;top:10%;margin-left:min(-60px,-10vw);background:radial-gradient(closest-side,color-mix(in srgb,#5BC8FF 30%,transparent),transparent);animation:pool 23s ease-in-out infinite alternate-reverse}
+@keyframes pool{from{transform:translate(-6%,-4%) scale(.92)}to{transform:translate(8%,7%) scale(1.08)}}
 .ticker{background:color-mix(in srgb,var(--surface) 62%,transparent)}
 
 /* glass card */
@@ -413,6 +414,108 @@ footer nav{flex-wrap:wrap}
 @keyframes reveal{from{opacity:0;transform:translateY(26px) scale(.975)}to{opacity:1;transform:none}}
 @keyframes phonein{from{opacity:0;transform:rotateY(-42deg) rotateX(10deg) translateY(40px)}to{opacity:1;transform:rotateY(-12deg) rotateX(4deg)}}
 
-@media (prefers-reduced-motion:reduce){.screen{transform:none;transition:none}.backdrop canvas{transition:none}.screen.flash,#spin.idle{animation:none}.word{will-change:auto}}
+@media (prefers-reduced-motion:reduce){.screen{transform:none;transition:none}.backdrop::before,.backdrop::after{animation:none}.screen.flash,#spin.idle{animation:none}.word{will-change:auto}}
 /* the taller drum must not push the spin button off a phone's first screen */
 @media (max-width:700px){.hero{padding-top:34px;gap:22px}.screen{padding-top:30px;gap:18px}}
+
+/* ---------- round 2: the reel window, bolder button, sound switch ---------- */
+/* The reel sits in a dark glass window in both themes, like looking into the machine. */
+.drum{border-radius:22px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(70% 90% at 50% 50%,#1B2A66,#0A0D18 70%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 14%,transparent),0 1px 0 1px var(--glint),0 26px 50px -26px color-mix(in srgb,var(--accent) 75%,transparent)}
+.drum canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:0;transition:opacity .6s ease}
+.drum canvas.on{opacity:1}
+.drum .glass{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,0) 30%),linear-gradient(0deg,rgba(0,0,0,.5),transparent 26%),linear-gradient(rgba(0,0,0,.45),transparent 24%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.22)}
+.drum::before,.drum::after{background:#9DB2FF;opacity:1;width:16px;z-index:1;box-shadow:0 0 12px #6F8CFF}
+.drum::before{left:12px}.drum::after{right:12px}
+.drum .word{color:#fff;padding-inline:38px}
+@media (max-width:700px){.reel{font-size:29px}.drum .word{padding-inline:30px}}
+.drum .word.idle{color:rgba(255,255,255,.66)}
+.drum .word.landed span{color:#D6DFFF;text-shadow:0 0 34px rgba(111,140,255,.95),0 0 3px rgba(111,140,255,.6)}
+
+/* landing: the whole card gives a small thump */
+@keyframes flash{0%{scale:1;box-shadow:inset 0 1px 0 var(--glint),0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent),var(--lift)}
+  22%{scale:1.014}55%{scale:1}100%{scale:1;box-shadow:inset 0 1px 0 var(--glint),0 0 0 28px transparent,var(--lift)}}
+
+/* on touch screens there is no pointer to lean toward, so the waiting card sways slowly instead */
+@media (hover:none){.screen{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--surface) 86%,transparent)}}
+@media (hover:none) and (prefers-reduced-motion:no-preference){.screen:not(.has-idea):not(.flash){animation:sway 9s ease-in-out infinite}}
+@keyframes sway{0%,100%{transform:rotateX(1.6deg) rotateY(-2.2deg)}50%{transform:rotateX(-1.2deg) rotateY(2.2deg)}}
+
+/* the spin button is the one loud thing on the page */
+#spin{color:#fff;background:linear-gradient(#4168F2,#1F45D6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.18),0 14px 30px -10px rgba(36,80,230,.75)}
+#spin:hover{opacity:1;filter:brightness(1.08)}
+#spin:active{transform:translateY(1px) scale(.98)}
+@keyframes breathe{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.18),0 14px 30px -10px rgba(36,80,230,.75),0 0 0 0 rgba(65,104,242,.5)}
+  50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.18),0 14px 30px -10px rgba(36,80,230,.75),0 0 0 12px rgba(65,104,242,0)}}
+
+/* sound switch, top right of the card */
+.soundbtn{position:absolute;top:8px;right:10px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.soundbtn:hover{background:var(--raise);color:var(--fg)}
+.soundbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.soundbtn[aria-pressed="false"]{color:var(--dim)}
+.sticker.s2{right:54px}
+@media (max-width:700px){.screen{padding-top:46px}}
+@media (prefers-reduced-motion:reduce){.drum canvas{transition:none}}
+
+/* ---------- round 3: the spin takes over the screen ---------- */
+/* While the reel turns the room goes dark and the machine comes forward; it all returns when it lands. */
+body::after{content:"";position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .7s ease;
+  background:radial-gradient(120% 90% at 50% 45%,rgba(6,8,18,.72),rgba(4,5,12,.94))}
+.spinning body::after{opacity:1;transition-duration:.35s}
+.hero{position:relative}
+.spinning .hero{z-index:8}
+.headline,.kicker,.daily,.sticker,.soundbtn{transition:opacity .5s ease}
+.spinning .headline{opacity:.16}
+.spinning .daily,.spinning .sticker{opacity:.3}
+.screen{transition:transform .35s cubic-bezier(.2,.8,.2,1),scale .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease,background-color .45s ease,border-color .45s ease}
+.spinning .screen::before{opacity:0}
+.spinning .kicker{color:#AFC0FF}
+.spinning .soundbtn{color:#C9D5FF}
+.spinning .daily{color:#8E96B8}
+.spinning .daily b{color:#C9D5FF}
+.spinning .screen{scale:1.03;animation:none;background:#0B0E1B;border-color:rgba(111,140,255,.3);box-shadow:inset 0 1px 0 var(--glint),0 0 0 1px rgba(111,140,255,.35),0 40px 120px -20px rgba(64,104,242,.75)}
+.drum{transition:scale .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease}
+.spinning .drum{scale:1.045;box-shadow:0 0 0 1px rgba(157,178,255,.5),0 0 60px -6px rgba(96,128,255,.85)}
+.spinning .drum::before,.spinning .drum::after{box-shadow:0 0 18px 2px #8FA6FF;width:22px}
+.drum::before,.drum::after{transition:width .3s ease,box-shadow .3s ease}
+@media (prefers-reduced-motion:reduce){body::after{display:none}.spinning .screen,.spinning .drum{scale:1}.spinning .headline{opacity:1}}
+
+/* ---------- "where this can go": the later-stage range under the first-month stats ---------- */
+.later{position:relative;overflow:hidden;width:100%;max-width:660px;text-align:left;padding:16px 18px;border-radius:16px;color:#fff;
+  background:linear-gradient(135deg,#1B2FD6 0%,#3A5BFF 55%,#6C8CFF 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 28px -14px rgba(40,70,255,.7)}
+.later small{display:block;font:400 11px var(--mono);letter-spacing:.04em;text-transform:uppercase;opacity:.82;margin-bottom:2px}
+.later strong{display:block;font:600 clamp(26px,5vw,34px)/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.later strong span{font-size:.5em;font-weight:500;letter-spacing:0;opacity:.85}
+.later p{margin:6px 0 0;font-size:13.5px;line-height:1.45;max-width:30em;opacity:.92;position:relative;z-index:1}
+.later svg{position:absolute;right:14px;top:12px;width:120px;height:48px;opacity:.5;pointer-events:none}
+.later svg path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:160;stroke-dashoffset:160;animation:latergrow 1.1s .25s cubic-bezier(.2,.7,.2,1) forwards}
+.later svg circle{fill:#fff;opacity:0;animation:laterdot .3s 1.2s forwards}
+@keyframes latergrow{to{stroke-dashoffset:0}}
+@keyframes laterdot{to{opacity:1}}
+@media (max-width:560px){.later svg{width:84px;height:34px;opacity:.38}}
+@media (prefers-reduced-motion:reduce){.later svg path{animation:none;stroke-dashoffset:0}.later svg circle{animation:none;opacity:1}}
+
+/* ---------- holiday theme (config.ts HOLIDAY = "xmas"): St. Moritz at dusk behind the hero. Delete-safe: nothing else depends on it. ---------- */
+.backdrop.xmas{height:min(1040px,125vh);background:
+  linear-gradient(180deg,rgba(7,14,34,.38) 0%,rgba(7,14,34,.12) 34%,rgba(7,14,34,.2) 58%,var(--bg) 100%),
+  #0E1B3A url(/holiday/st-moritz.webp) 50% 0/cover no-repeat}
+@media (max-width:700px){.backdrop.xmas{height:min(820px,120vh);background:
+  linear-gradient(180deg,rgba(7,14,34,.42) 0%,rgba(7,14,34,.16) 36%,rgba(7,14,34,.24) 60%,var(--bg) 100%),
+  #0E1B3A url(/holiday/st-moritz-phone.webp) 50% 0/cover no-repeat}}
+.backdrop.xmas::before{inset:-200px 0 0;width:auto;aspect-ratio:auto;left:0;top:0;margin:0;opacity:.75;animation:snow 16s linear infinite;
+  background-image:radial-gradient(1.6px 1.6px at 20px 30px,#fff 55%,transparent),radial-gradient(1.2px 1.2px at 110px 140px,#fff 55%,transparent),radial-gradient(2px 2px at 170px 70px,rgba(255,255,255,.8) 55%,transparent),radial-gradient(1.2px 1.2px at 60px 180px,#fff 55%,transparent);
+  background-size:200px 200px}
+.backdrop.xmas::after{display:none}
+@keyframes snow{to{transform:translate3d(-40px,200px,0)}}
+.hero.xmas .headline{color:#fff;text-shadow:0 2px 24px rgba(4,10,30,.55)}
+.hero.xmas .headline mark{color:#B9CBFF;background-image:linear-gradient(#B9CBFF,#B9CBFF)}
+.festive{margin:0 0 -10px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;color:#fff;
+  font:500 13px var(--body);letter-spacing:.01em;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-shadow:0 1px 8px rgba(4,10,30,.5)}
+.festive span{color:#DCE6FF}
+.spinning .festive{opacity:.2;transition:opacity .5s ease}
+@media (prefers-reduced-motion:reduce){.backdrop.xmas::before{animation:none}}
