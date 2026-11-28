@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Backdrop, { backdropFx } from "@/components/Backdrop";
 import Footer from "@/components/Footer";
 import { makeClip } from "@/components/clip";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -36,6 +37,8 @@ const QUESTIONS: Record<keyof Filters, string> = {
 const PICKS_KEY = "sd-filters";
 const AFTER_KEY = "sd-after-signin";
 
+/** Degrees between neighbouring words on the reel drum. */
+const DRUM_STEP = 40;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const localDay = () => new Date().toLocaleDateString("en-CA");
 const store = {
@@ -94,29 +97,50 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     setIdea(i);
   }, []);
 
-  /* ---------- reel ---------- */
-  const flipTo = useCallback((text: string, ms: number, cls?: string) => {
+  /* ---------- reel ----------
+     A drum: three words sit on a cylinder (one above, one centred, one below) and every flip turns it one step.
+     `text` arrives in the centre and `below` comes into view under it. */
+  const flipTo = useCallback((text: string, below: string, ms: number, cls?: string) => {
     const reel = reelRef.current;
     if (!reel) return Promise.resolve();
-    const old = reel.querySelector(".word:last-child") as HTMLElement | null;
-    const w = document.createElement("div");
-    w.className = "word" + (cls ? " " + cls : "");
-    const span = document.createElement("span");
-    span.textContent = text;
-    w.appendChild(span);
-    reel.appendChild(w);
-    if (reduce.current || ms < 1) { old?.remove(); return Promise.resolve(); }
+    const pose = (slot: number) => ({ transform: `rotateX(${slot * DRUM_STEP}deg) scale(${slot === 0 ? 1 : 0.62})`, opacity: slot === 0 ? 1 : Math.abs(slot) === 1 ? 0.3 : 0 });
+    const make = (t: string, slot: number) => {
+      const w = document.createElement("div");
+      w.className = "word";
+      w.dataset.slot = String(slot);
+      const span = document.createElement("span");
+      span.textContent = t;
+      w.appendChild(span);
+      Object.assign(w.style, pose(slot));
+      reel.appendChild(w);
+      return w;
+    };
+    const words = Array.from(reel.children) as HTMLElement[];
+    let next = words.find((w) => w.dataset.slot === "-1");
+    if (next) next.firstElementChild!.textContent = text;
+    else next = make(text, -1);
+    const all = [...(Array.from(reel.children) as HTMLElement[]), make(below, -2)];
+    const animate = !reduce.current && ms >= 1;
     const landedWord = cls === "landed";
     const easing = landedWord ? "cubic-bezier(.2,1.3,.4,1)" : "linear";
-    if (!landedWord && ms < 120) w.classList.add("fast");
-    w.animate([{ transform: "translateY(70%) rotateX(-75deg)", opacity: 0.2 }, { transform: "translateY(0) rotateX(0)", opacity: 1 }], { duration: ms, easing, fill: "forwards" });
-    old?.animate([{ transform: "translateY(0) rotateX(0)", opacity: 1 }, { transform: "translateY(-70%) rotateX(75deg)", opacity: 0 }], { duration: ms, easing, fill: "forwards" });
-    return sleep(ms).then(() => old?.remove());
+    reel.classList.toggle("fast", animate && !landedWord && ms < 120);
+    const gone: HTMLElement[] = [];
+    for (const w of all) {
+      const from = Number(w.dataset.slot), to = from + 1;
+      w.dataset.slot = String(to);
+      w.className = "word" + (to === 0 && cls ? " " + cls : "");
+      if (to === 0) w.removeAttribute("aria-hidden"); else w.setAttribute("aria-hidden", "true");
+      Object.assign(w.style, pose(to));
+      if (animate) w.animate([pose(from), pose(to)], { duration: ms, easing });
+      if (to > 1) gone.push(w);
+    }
+    if (!animate) { gone.forEach((w) => w.remove()); return Promise.resolve(); }
+    return sleep(ms).then(() => gone.forEach((w) => w.remove()));
   }, []);
 
   const celebrate = useCallback(() => {
     if (reduce.current) return;
-    const sc = screenRef.current, reel = reelRef.current;
+    const sc = screenRef.current, reel = reelRef.current?.parentElement;
     if (!sc || !reel) return;
     sc.classList.remove("flash"); void sc.offsetWidth; sc.classList.add("flash");
     const b = document.createElement("div");
@@ -132,6 +156,13 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     setTimeout(() => b.remove(), 1600);
   }, []);
 
+  /** A random idea name to show dimmed next to the centred word. */
+  const ghost = useCallback((not: string) => {
+    let t = names[Math.floor(Math.random() * names.length)] ?? "";
+    for (let i = 0; i < 6 && t === not; i++) t = names[Math.floor(Math.random() * names.length)];
+    return t;
+  }, [names]);
+
   /* ---------- load ---------- */
   const loadMe = useCallback(async () => {
     const r = await fetch("/api/me", { cache: "no-store" });
@@ -142,12 +173,9 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
 
   useEffect(() => {
     reduce.current = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const reel = reelRef.current;
-    if (reel && !reel.children.length) {
-      const w = document.createElement("div");
-      w.className = "word idle";
-      w.innerHTML = "<span>Your next move</span>";
-      reel.appendChild(w);
+    if (reelRef.current && !reelRef.current.children.length) {
+      flipTo(names[0] ?? "", names[1] ?? "", 0);
+      flipTo("Your next move", names[2] ?? "", 0, "idle");
     }
     (async () => {
       let saved: Filters | null = null;
@@ -181,10 +209,10 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
       const data = await loadMe();
       if (data.last && !paid) {
         showIdea(data.last);
-        await flipTo(data.last.name, 0, "landed");
+        await flipTo(data.last.name, ghost(data.last.name), 0, "landed");
       }
     })();
-  }, [flipTo, loadMe, toast, showIdea]);
+  }, [flipTo, loadMe, toast, showIdea, names, ghost]);
 
   /* ---------- filters (remembered in this browser) ---------- */
   const choose = (key: keyof Filters, v: string) =>
@@ -221,9 +249,11 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
 
     setSpinning(true);
     setKicker("Spinning…");
+    backdropFx.energy = 1;
     const res = await fetch("/api/spin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(filters) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
+      backdropFx.energy = 0;
       setSpinning(false);
       setKicker("Today you're going to…");
       if (j.wallet) setMe((m) => (m ? { ...m, wallet: j.wallet } : m));
@@ -236,22 +266,29 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     const pick: Idea = j.idea;
     setMe((m) => (m ? { ...m, wallet: j.wallet, streak: j.streak } : m));
     if (!reduce.current) {
-      let last = "";
+      // Decide the whole run up front so the word waiting below the centre is always the one that turns in next.
+      const seq: string[] = [];
+      for (let k = 0; k < 34; k++) {
+        let t;
+        do t = names[Math.floor(Math.random() * names.length)]; while ((t === seq[k - 1] || t === pick.name) && names.length > 2);
+        seq.push(t);
+      }
+      seq.push(pick.name);
       for (let k = 0; k < 34; k++) {
         const p = k / 34, ms = Math.round(45 + Math.pow(p, 3) * 330);
-        let t;
-        do t = names[Math.floor(Math.random() * names.length)]; while ((t === last || t === pick.name) && names.length > 2);
-        last = t;
-        await flipTo(t, ms);
+        if (k === 26) backdropFx.energy = 0.35;
+        await flipTo(seq[k], seq[k + 1], ms);
       }
     }
-    await flipTo(pick.name, reduce.current ? 0 : 520, "landed");
+    await flipTo(pick.name, ghost(pick.name), reduce.current ? 0 : 520, "landed");
+    backdropFx.energy = 0;
+    backdropFx.pulse = 1;
     setKicker("Today you're going to…");
     setSpinning(false);
     showIdea(pick);
     setLandKey((k) => k + 1);
     celebrate();
-  }, [spinning, me, filters, names, flipTo, celebrate, toast, showIdea]);
+  }, [spinning, me, filters, names, flipTo, celebrate, toast, showIdea, ghost]);
 
   const afterSignIn = useCallback(async () => {
     const data = await loadMe();
@@ -395,6 +432,21 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     setClipBusy(false);
   };
 
+  /* The card leans a little toward a mouse pointer and a soft highlight follows it. Touch screens skip this. */
+  const tilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || reduce.current) return;
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+    el.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+    el.style.setProperty("--ry", `${((x - 0.5) * 3).toFixed(2)}deg`);
+    el.style.setProperty("--rx", `${((0.5 - y) * 2.4).toFixed(2)}deg`);
+  };
+  const untilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.style.setProperty("--rx", "0deg");
+    e.currentTarget.style.setProperty("--ry", "0deg");
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setModal(null); setMenu(false); setAsk(null); } };
     document.addEventListener("keydown", onKey);
@@ -417,6 +469,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
 
   return (
     <>
+      <Backdrop />
       {demo && <div className="notice"><b>Preview mode.</b> Sign-in and payments are pretend until the accounts are connected.</div>}
       <header className="topbar">
         <div className="in">
@@ -463,11 +516,11 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
       <main id="main">
         <div className="in hero" id="top">
           <h1 className="headline">Stop scrolling. <mark>Spin</mark> for today&apos;s money move.</h1>
-          <div className="screen" ref={screenRef}>
+          <div className={`screen${idea ? " has-idea" : ""}`} ref={screenRef} onPointerMove={tilt} onPointerLeave={untilt}>
             <span className="sticker s1">1 free spin daily</span>
             <span className="sticker s2">New ideas weekly</span>
             <div className="kicker">{kicker}</div>
-            <div className="reel" ref={reelRef} aria-hidden="true" />
+            <div className="drum"><div className="reel" ref={reelRef} aria-hidden="true" /></div>
             <p className="sr" role="status">{spinning ? "Spinning" : idea ? `You landed on: ${idea.name}` : ""}</p>
             <div className="cta">
               <button className={`btn${!idea && !spinning ? " idle" : ""}`} id="spin" disabled={spinning || !me} onClick={spin}>{spinLabel}</button>
