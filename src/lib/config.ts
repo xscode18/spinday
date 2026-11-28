@@ -47,3 +47,10 @@ export const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) 
 export const TEST_SPINS = process.env.FREE_TEST_SPINS === "1" && process.env.VERCEL_ENV !== "production";
 /** What the wallet looks like on a test site. */
 export const TEST_WALLET = { freeLeft: false, credits: 0, unlimited: true } as const;
+
+/**
+ * Seasonal look. "xmas" puts the St. Moritz photo behind the top of the home page with a Merry Christmas line.
+ * To switch it off after the holidays: set this to null, or set HOLIDAY_THEME=off in Vercel and redeploy.
+ * Photo credit and licence: see CREDITS.md.
+ */
+export const HOLIDAY: "xmas" | null = process.env.HOLIDAY_THEME === "off" ? null : "xmas";

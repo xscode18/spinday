@@ -11,7 +11,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 interface GuideStep { t: string; min?: string; d?: string; go?: [string, string][]; script?: string }
 interface Guide { phases: { when: string; sub: string; steps: GuideStep[] }[]; pricing: [string, string, string][]; pricenote: string; mistakes: string[] }
 type Plan = { kind: "full"; guide: Guide } | { kind: "short"; steps: string[]; tools: string[] };
-interface Idea { id: string; name: string; how: string; real: string; earn: string; cost: string; time: 1 | 2 | 3; diff: string; plan: Plan }
+interface Idea { id: string; name: string; how: string; real: string; earn: string; later?: string; laterWhen?: string; cost: string; time: 1 | 2 | 3; diff: string; plan: Plan }
 interface Wallet { freeLeft: boolean; credits: number; unlimited?: boolean }
 interface Me { signedIn: boolean; email?: string | null; wallet?: Wallet; streak?: number; last?: Idea | null }
 type Filters = { time: string; budget: string; kind: string; diff: string };
@@ -47,9 +47,9 @@ const store = {
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
-interface Props { names: string[]; demo: boolean; testSpins: boolean; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
+interface Props { names: string[]; demo: boolean; testSpins: boolean; holiday?: "xmas" | null; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
 
-export default function SpinApp({ names, demo, testSpins, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
+export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
   const [filters, setFilters] = useState<Filters>({ time: "2", budget: "0", kind: "any", diff: "any" });
   const [me, setMe] = useState<Me | null>(null);
   const [idea, setIdea] = useState<Idea | null>(null);
@@ -496,7 +496,7 @@ export default function SpinApp({ names, demo, testSpins, paymentsLive, supabase
 
   return (
     <>
-      <div className="backdrop" aria-hidden="true" />
+      <div className={`backdrop${holiday ? ` ${holiday}` : ""}`} aria-hidden="true" />
       {testSpins && <div className="notice"><b>Test site.</b> Unlimited free spins here, and they don&apos;t count toward streaks or the leaderboard.</div>}
       {demo && <div className="notice"><b>Preview mode.</b> Sign-in and payments are pretend until the accounts are connected.</div>}
       <header className="topbar">
@@ -542,7 +542,8 @@ export default function SpinApp({ names, demo, testSpins, paymentsLive, supabase
       <div className="ticker" aria-hidden="true"><div>{"ONE FREE SPIN EVERY DAY   ·   NEW IDEAS EVERY SEVEN DAYS   ·   NO COURSES   ·   NO GURUS   ·   SPIN   ·   ACT   ·   REPEAT   ·   ".repeat(2)}</div></div>
 
       <main id="main">
-        <div className="in hero" id="top">
+        <div className={`in hero${holiday ? ` ${holiday}` : ""}`} id="top">
+          {holiday === "xmas" && <p className="festive"><span aria-hidden="true">❄</span> Merry Christmas from SpinDay</p>}
           <h1 className="headline">Stop scrolling. <mark>Spin</mark> for today&apos;s money move.</h1>
           <div className={`screen${idea ? " has-idea" : ""}`} ref={screenRef} onPointerMove={tilt} onPointerLeave={untilt}>
             <span className="sticker s1">1 free spin daily</span>
@@ -566,6 +567,14 @@ export default function SpinApp({ names, demo, testSpins, paymentsLive, supabase
                     <div className="stat" key={k}><small>{k}</small><strong>{v}</strong></div>
                   ))}
                 </div>
+                {idea.later && (
+                  <div className="later">
+                    <small>Where this can go</small>
+                    <strong>{idea.later}<span> a month</span></strong>
+                    <p>Some people who stick with this for {idea.laterWhen} get here. Most earn less, and nothing is guaranteed.</p>
+                    <svg viewBox="0 0 120 48" aria-hidden="true"><path d="M2 44 C 30 43, 52 38, 72 26 S 104 6, 118 3" /><circle cx="118" cy="3" r="2.6" /></svg>
+                  </div>
+                )}
                 <p className="realtalk"><b>Real talk</b>{idea.real}</p>
                 {!signedIn && (
                   <form className="savestreak" onSubmit={(e) => emailSignIn(e, saveEmail)} noValidate>
@@ -679,7 +688,7 @@ export default function SpinApp({ names, demo, testSpins, paymentsLive, supabase
           </div>
         </div></section>
       </main>
-      <Footer />
+      <Footer credit={holiday === "xmas" ? <>Background photo of St. Moritz by <a href="https://unsplash.com/@muolor" rel="noopener">Renato Muolo</a> on <a href="https://unsplash.com/photos/_6QrtnCWW2I" rel="noopener">Unsplash</a>.</> : undefined} />
 
       {ask !== null && (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="askt">

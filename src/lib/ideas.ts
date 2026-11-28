@@ -17,6 +17,9 @@ export interface Idea {
   budget: 0 | 20;
   kind: Kind;
   earn: string;
+  /** Later-stage monthly range some people reach, and after how long. Our own cautious estimate, never a promise. */
+  later: string;
+  laterWhen: string;
   cost: string;
   diff: Level;
   /** Short fallback plan, used only if an idea has no entry in guides.ts. */
@@ -112,8 +115,48 @@ const ROWS: Row[] = [
     ["Look at the best-selling templates", "Pick a business type to design for", "Build a 3-page template", "Submit it to the marketplace"], ["Framer", "Figma"]],
 ];
 
+/**
+ * "Where this can go": a cautious monthly range for people who keep at it, shown
+ * next to the first-month number so a $0 start doesn't read as a dead end.
+ * These are our own conservative estimates. Always shown with "most earn less".
+ */
+const LATER: Record<string, [string, string]> = {
+  templates: ["$100–$1,000", "6 to 12 months"],
+  notion: ["$100–$1,000", "6 to 12 months"],
+  planners: ["$100–$800", "6 to 12 months"],
+  sheets: ["$100–$1,000", "6 to 12 months"],
+  presets: ["$50–$500", "6 to 12 months"],
+  ebook: ["$50–$500", "6 to 12 months"],
+  course: ["$200–$2,000", "6 to 12 months"],
+  prompts: ["$50–$300", "6 to 12 months"],
+  wallart: ["$100–$800", "6 to 12 months"],
+  tpt: ["$100–$1,000", "about a year"],
+  beats: ["$100–$1,000", "about a year"],
+  resumetpl: ["$100–$800", "6 to 12 months"],
+  faceless: ["$100–$1,500", "6 to 12 months"],
+  ytfaceless: ["$100–$2,000", "12 to 18 months"],
+  newsletter: ["$200–$2,000", "about a year"],
+  affblog: ["$100–$1,500", "12 to 18 months"],
+  pinaff: ["$50–$500", "6 to 12 months"],
+  community: ["$200–$2,000", "6 to 12 months"],
+  podcast: ["$50–$500", "about a year"],
+  pod: ["$100–$1,000", "6 to 12 months"],
+  redbubble: ["$20–$200", "6 to 12 months"],
+  kdp: ["$50–$500", "6 to 12 months"],
+  coloring: ["$50–$500", "6 to 12 months"],
+  dropship: ["$100–$1,500", "6 to 12 months"],
+  microsaas: ["$100–$2,000", "about a year"],
+  aiapp: ["$100–$1,500", "about a year"],
+  chromeext: ["$50–$1,000", "about a year"],
+  toolsite: ["$50–$1,000", "about a year"],
+  directory: ["$100–$1,500", "about a year"],
+  framer: ["$200–$2,000", "6 to 12 months"],
+};
+
+
 export const IDEAS: Idea[] = ROWS.map(([id, name, how, real, time, budget, kind, earn, cost, diff, steps, tools]) => ({
   id, name, how, real, time, budget, kind, earn, cost, diff, steps, tools,
+  later: LATER[id]?.[0] ?? "", laterWhen: LATER[id]?.[1] ?? "",
 }));
 
 // Full plans for every idea live in guides.ts.

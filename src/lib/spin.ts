@@ -47,6 +47,8 @@ export interface LandedIdea {
   how: string;
   real: string;
   earn: string;
+  later: string;
+  laterWhen: string;
   cost: string;
   time: 1 | 2 | 3;
   diff: string;
@@ -61,6 +63,8 @@ export function landed(idea: Idea): LandedIdea {
     how: idea.how,
     real: idea.real,
     earn: idea.earn,
+    later: idea.later,
+    laterWhen: idea.laterWhen,
     cost: idea.cost,
     time: idea.time,
     diff: idea.diff,
