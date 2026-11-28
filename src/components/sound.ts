@@ -32,6 +32,10 @@ function audio() {
 
 /** One note: `type` wave at `freq`, fading from `gain` to silence over `dur` seconds, starting `at` seconds from now. */
 function note(type: OscillatorType, freq: number, gain: number, dur: number, at = 0, slideTo?: number) {
+  // Sound is decoration: if the browser refuses audio for any reason, carry on silently.
+  try { play(type, freq, gain, dur, at, slideTo); } catch { /* no audio here */ }
+}
+function play(type: OscillatorType, freq: number, gain: number, dur: number, at: number, slideTo?: number) {
   const ac = audio();
   if (!ac || !out) return;
   const t = ac.currentTime + at;
@@ -67,4 +71,9 @@ export function tap() {
 /** The spin starting: a quick rising sweep. */
 export function whoosh() {
   note("sine", 180, 0.14, 0.28, 0, 520);
+}
+/** A short buzz on phones that support it (Android); follows the mute switch. */
+export function buzz() {
+  if (muted) return;
+  try { navigator.vibrate?.([14, 40, 26]); } catch { /* not supported */ }
 }

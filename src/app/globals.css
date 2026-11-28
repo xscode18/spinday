@@ -460,3 +460,26 @@ footer nav{flex-wrap:wrap}
 .sticker.s2{right:54px}
 @media (max-width:700px){.screen{padding-top:46px}}
 @media (prefers-reduced-motion:reduce){.drum canvas{transition:none}}
+
+/* ---------- round 3: the spin takes over the screen ---------- */
+/* While the reel turns the room goes dark and the machine comes forward; it all returns when it lands. */
+body::after{content:"";position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .7s ease;
+  background:radial-gradient(120% 90% at 50% 45%,rgba(6,8,18,.72),rgba(4,5,12,.94))}
+.spinning body::after{opacity:1;transition-duration:.35s}
+.hero{position:relative}
+.spinning .hero{z-index:8}
+.headline,.kicker,.daily,.sticker,.soundbtn{transition:opacity .5s ease}
+.spinning .headline{opacity:.16}
+.spinning .daily,.spinning .sticker{opacity:.3}
+.screen{transition:transform .35s cubic-bezier(.2,.8,.2,1),scale .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease,background-color .45s ease,border-color .45s ease}
+.spinning .screen::before{opacity:0}
+.spinning .kicker{color:#AFC0FF}
+.spinning .soundbtn{color:#C9D5FF}
+.spinning .daily{color:#8E96B8}
+.spinning .daily b{color:#C9D5FF}
+.spinning .screen{scale:1.03;animation:none;background:#0B0E1B;border-color:rgba(111,140,255,.3);box-shadow:inset 0 1px 0 var(--glint),0 0 0 1px rgba(111,140,255,.35),0 40px 120px -20px rgba(64,104,242,.75)}
+.drum{transition:scale .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease}
+.spinning .drum{scale:1.045;box-shadow:0 0 0 1px rgba(157,178,255,.5),0 0 60px -6px rgba(96,128,255,.85)}
+.spinning .drum::before,.spinning .drum::after{box-shadow:0 0 18px 2px #8FA6FF;width:22px}
+.drum::before,.drum::after{transition:width .3s ease,box-shadow .3s ease}
+@media (prefers-reduced-motion:reduce){body::after{display:none}.spinning .screen,.spinning .drum{scale:1}.spinning .headline{opacity:1}}

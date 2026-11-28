@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReelStage, { stageFx } from "@/components/ReelStage";
-import { chime, setSoundMuted, soundMuted, tap, tick, whoosh } from "@/components/sound";
+import { buzz, chime, setSoundMuted, soundMuted, tap, tick, whoosh } from "@/components/sound";
 import Footer from "@/components/Footer";
 import { makeClip } from "@/components/clip";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -47,9 +47,9 @@ const store = {
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
-interface Props { names: string[]; demo: boolean; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
+interface Props { names: string[]; demo: boolean; testSpins: boolean; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
 
-export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
+export default function SpinApp({ names, demo, testSpins, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
   const [filters, setFilters] = useState<Filters>({ time: "2", budget: "0", kind: "any", diff: "any" });
   const [me, setMe] = useState<Me | null>(null);
   const [idea, setIdea] = useState<Idea | null>(null);
@@ -252,17 +252,24 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     if (spinning || !me) return;
     if (me.wallet && !me.wallet.unlimited && !me.wallet.freeLeft && me.wallet.credits < 1) { setModal("pay"); return; }
 
+    // Whatever goes wrong below (no signal, a browser quirk), the button must never be left stuck.
+    const stop = () => {
+      stageFx.energy = 0;
+      document.documentElement.classList.remove("spinning");
+      setSpinning(false);
+      setKicker("Today you're going to…");
+    };
     setSpinning(true);
     setKicker("Spinning…");
     stageFx.energy = 1;
+    document.documentElement.classList.add("spinning");
     tap();
     whoosh();
+    try {
     const res = await fetch("/api/spin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(filters) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
-      stageFx.energy = 0;
-      setSpinning(false);
-      setKicker("Today you're going to…");
+      stop();
       if (j.wallet) setMe((m) => (m ? { ...m, wallet: j.wallet } : m));
       if (j.error === "nospins") { setNetworkUsed(false); setModal("pay"); }
       else if (j.error === "network") { setNetworkUsed(true); setModal("pay"); }
@@ -289,14 +296,17 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
       }
     }
     await flipTo(pick.name, ghost(pick.name), reduce.current ? 0 : 520, "landed");
-    stageFx.energy = 0;
+    stop();
     stageFx.pulse = 1;
     chime();
-    setKicker("Today you're going to…");
-    setSpinning(false);
+    buzz();
     showIdea(pick);
     setLandKey((k) => k + 1);
     celebrate();
+    } catch {
+      stop();
+      toast("Couldn't reach SpinDay. Your spin wasn't used. Check your connection and try again.");
+    }
   }, [spinning, me, filters, names, flipTo, celebrate, toast, showIdea, ghost]);
 
   const afterSignIn = useCallback(async () => {
@@ -487,6 +497,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
   return (
     <>
       <div className="backdrop" aria-hidden="true" />
+      {testSpins && <div className="notice"><b>Test site.</b> Unlimited free spins here, and they don&apos;t count toward streaks or the leaderboard.</div>}
       {demo && <div className="notice"><b>Preview mode.</b> Sign-in and payments are pretend until the accounts are connected.</div>}
       <header className="topbar">
         <div className="in">

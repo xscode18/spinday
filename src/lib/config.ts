@@ -39,3 +39,11 @@ export const IP_SALT = process.env.SPIN_IP_SALT || SUPABASE_SERVICE_ROLE_KEY || 
 
 /** Emails (comma separated) allowed to approve proof videos at /admin. In preview mode, empty means everyone. */
 export const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+
+/**
+ * Test sites only: spin as often as you like, with nothing spent or recorded.
+ * Needs FREE_TEST_SPINS=1 and is ignored on the production deployment no matter what is set.
+ */
+export const TEST_SPINS = process.env.FREE_TEST_SPINS === "1" && process.env.VERCEL_ENV !== "production";
+/** What the wallet looks like on a test site. */
+export const TEST_WALLET = { freeLeft: false, credits: 0, unlimited: true } as const;

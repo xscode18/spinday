@@ -51,6 +51,12 @@ void main(){
           + layer(p + u_ptr * .04, 3.6, .85, 3.);
   col += mix(blue, ice, .55) * d * (.42 + .5 * u_energy) * cyl;
 
+  /* Ribs on the drum's surface: evenly spaced around the cylinder, so they bunch up toward the top and bottom
+     edges as they turn. This is what makes the window read as a curved, rotating thing. */
+  float ang = asin(clamp((uv.y - .5) * 2., -1., 1.));
+  float rib = abs(fract(ang * 2.6 - u_drift * .06) - .5);
+  col += blue * smoothstep(.035, 0., rib) * (.05 + .16 * u_energy) * cyl;
+
   /* Landing: a ring of light opens out from the centre. */
   float r = (1. - u_pulse) * 1.9;
   float ring = smoothstep(.09, 0., abs(length(p * vec2(1., 2.6)) - r)) * u_pulse;
