@@ -112,7 +112,7 @@ export default function Leaderboard({ demo, ideas, supabaseUrl, supabaseAnonKey 
         </div>
       </header>
 
-      <main className="lb in">
+      <main className="lb in" id="main">
         <div className="lbhead">
           <h1>Leaderboard</h1>
           <p>Prove you did it. Post the video, collect likes, climb the ranks.</p>
@@ -123,7 +123,7 @@ export default function Leaderboard({ demo, ideas, supabaseUrl, supabaseAnonKey 
           {!me ? <div className="rk-skel" /> : !me.signedIn ? (
             <div className="rk-row">
               <div><span className="rk-label">Your rank</span><strong className="rk-name">Unranked</strong><p>Sign in with Google or email to post videos and show up here.</p></div>
-              <Link className="btn white" href="/?join=1">Sign in</Link>
+              <Link className="btn white" href="/?join=1" style={{ textDecoration: "none" }}>Sign in</Link>
             </div>
           ) : !me.nickname ? (
             <form className="rk-nick" onSubmit={saveNick} noValidate>
@@ -200,7 +200,7 @@ export default function Leaderboard({ demo, ideas, supabaseUrl, supabaseAnonKey 
               <div className="vgrid">
                 {videos.map((v) => (
                   <article className="vcard" key={v.id}>
-                    <video src={v.url} controls playsInline preload="metadata" />
+                    <video src={v.url} controls playsInline preload="metadata" aria-label={`Proof video by ${v.nickname}: ${v.idea}${v.caption ? `. ${v.caption}` : ""}`} />
                     <div className="vmeta">
                       <div><b>{v.nickname}</b><span>{v.idea}</span>{v.caption && <p>{v.caption}</p>}</div>
                       <button className="likebtn" aria-pressed={v.liked} disabled={v.mine} title={v.mine ? "Your video" : v.liked ? "Unlike" : "Like"} onClick={() => like(v)}>
@@ -289,7 +289,7 @@ function UploadModal({ demo, ideas, defaultIdea, supabaseUrl, supabaseAnonKey, o
         </label>
         <label className="agree">
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-          <span>It&apos;s my own video. No one else&apos;s private info (blur names and emails), nothing hateful, sexual or illegal. I&apos;m OK with it showing on SpinDay. <Link href="/terms#videos">Rules</Link></span>
+          <span>I&apos;m 13 or older (under 18: my parent or guardian said yes). It&apos;s my own video. No one else&apos;s private info (blur names and emails), nothing hateful, sexual or illegal. I&apos;m OK with it showing on SpinDay. <Link href="/terms#videos">Rules</Link></span>
         </label>
         {err && <p className="err" role="alert">{err}</p>}
         <button className={`btn${busy ? " busy" : ""}`} type="submit">{busy ? "Uploading…" : "Send for review"}</button>

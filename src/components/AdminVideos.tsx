@@ -23,7 +23,7 @@ export default function AdminVideos() {
   };
 
   return (
-    <main className="lb in">
+    <main className="lb in" id="main">
       <div className="lbhead">
         <h1>Review videos</h1>
         <p>Approve proof that shows someone actually doing a SpinDay idea. Reject anything with private info, hate, nudity or spam. Rejected files are deleted.</p>

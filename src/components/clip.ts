@@ -31,7 +31,7 @@ export async function makeClip(result: string, others: string[]): Promise<File> 
   const { mime, ext } = pickMime();
   const css = getComputedStyle(document.documentElement);
   const v = (n: string, f: string) => css.getPropertyValue(n).trim() || f;
-  const bg = v("--surface", "#fff"), fg = v("--fg", "#141414"), dim = v("--dim", "#9A9993"), accent = v("--accent", "#2F5BFF"), faint = v("--line2", "#D6D5D0");
+  const bg = v("--surface", "#fff"), fg = v("--fg", "#141414"), dim = v("--dim", "#6B6A65"), accent = v("--accent", "#2450E6"), faint = v("--line2", "#D6D5D0");
   const font = getComputedStyle(document.body).fontFamily;
 
   const canvas = document.createElement("canvas");
