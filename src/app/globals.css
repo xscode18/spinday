@@ -519,3 +519,67 @@ body::after{content:"";position:fixed;inset:0;z-index:7;pointer-events:none;opac
 .festive span{color:#DCE6FF}
 .spinning .festive{opacity:.2;transition:opacity .5s ease}
 @media (prefers-reduced-motion:reduce){.backdrop.xmas::before{animation:none}}
+
+/* ---------- round 4: every section has depth. Cards lean to the cursor, sections swing in on scroll, the phone plays. ---------- */
+section.block{position:relative;overflow:clip}
+section.block>.in{perspective:1300px;position:relative}
+section.block::before{content:"";position:absolute;z-index:0;pointer-events:none;width:min(620px,90vw);aspect-ratio:1;right:-12%;top:-10%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 13%,transparent),transparent)}
+section.block:nth-of-type(even)::before{right:auto;left:-14%;top:20%}
+.fresh,.share{perspective:1300px}
+
+/* lean toward the cursor (script sets --trx/--try/--tmx/--tmy on [data-tilt]) */
+[data-tilt]{position:relative;transform:rotateX(var(--trx,0deg)) rotateY(var(--try,0deg));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+[data-tilt].tilting{transition:transform .12s linear,box-shadow .4s}
+[data-tilt]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(240px circle at var(--tmx,50%) var(--tmy,50%),rgba(255,255,255,.34),transparent 62%)}
+[data-tilt].tilting::after{opacity:1}
+.fcard.tilting,.card.tilting{box-shadow:0 30px 60px -34px rgba(20,30,90,.5)}
+.fcard>*{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.fcard.tilting .big{transform:translateZ(46px)}
+.fcard.tilting h3{transform:translateZ(28px)}
+.fcard.tilting p{transform:translateZ(14px)}
+.later.tilting strong{transform:translateZ(26px)}
+.later strong{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+
+/* the phone: bigger, plays a feed of ideas, comes toward you on hover */
+.phonewrap{transform:rotateY(-14deg) rotateX(5deg);transform-style:preserve-3d;flex:none}
+.phone{width:232px;animation:none;gap:10px;justify-content:flex-start;padding:26px 14px 16px;
+  transform:translateZ(0) rotateX(var(--trx,0deg)) rotateY(var(--try,0deg));
+  transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .5s;box-shadow:inset 0 1px 0 var(--glint),30px 40px 70px -30px rgba(20,20,60,.5)}
+.phone.tilting{transform:translateZ(90px) rotateY(calc(14deg + var(--try,0deg))) rotateX(calc(-5deg + var(--trx,0deg))) scale(1.06);
+  transition:transform .18s linear,box-shadow .5s;box-shadow:inset 0 1px 0 var(--glint),0 50px 90px -30px rgba(36,80,230,.55)}
+.phone::before{content:"";position:absolute;top:8px;left:50%;width:54px;height:6px;margin-left:-27px;border-radius:9px;background:var(--line2)}
+.phone .feed{flex:1;min-height:0;width:100%;overflow:hidden;
+  -webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.phone .track{display:flex;flex-direction:column;gap:12px;font:600 13px/1.25 var(--display);letter-spacing:-.02em;color:var(--line2);
+  animation:feed 14s linear infinite;animation-play-state:paused}
+.phone.tilting .track{animation-play-state:running;animation-duration:7s;color:var(--dim)}
+@media (hover:none){.phone.inview .track{animation-play-state:running;animation-duration:9s}}
+@keyframes feed{to{transform:translateY(calc(-50% - 6px))}}
+.phone .res{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.phone.tilting .res{transform:translateZ(40px) scale(1.05)}
+.phone .q,.phone .wm{flex:none}
+
+/* swing in with scroll. Individual transform properties, so the cursor lean above still works on top. */
+@keyframes reveal{from{opacity:0;translate:0 44px;rotate:x 22deg;scale:.94}to{opacity:1;translate:0 0;rotate:x 0deg;scale:1}}
+@keyframes swingl{from{opacity:0;translate:-46px 30px;rotate:y 34deg;scale:.92}to{opacity:1;translate:0 0;rotate:y 0deg;scale:1}}
+@keyframes swingr{from{opacity:0;translate:46px 30px;rotate:y -34deg;scale:.92}to{opacity:1;translate:0 0;rotate:y 0deg;scale:1}}
+@keyframes headin{from{opacity:0;translate:-36px 0;letter-spacing:.02em}to{opacity:1;translate:0 0}}
+@keyframes tagin{from{opacity:0;translate:36px 0}to{opacity:1;translate:0 0}}
+@keyframes phoneturn{0%{opacity:0;transform:rotateY(-52deg) rotateX(16deg) translateY(70px) scale(.86)}
+  40%{opacity:1;transform:rotateY(-14deg) rotateX(5deg)}100%{opacity:1;transform:rotateY(12deg) rotateX(-4deg)}}
+@keyframes drift{from{translate:0 -90px}to{translate:0 150px}}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+  .bhead{animation:none}
+  .bhead h2{animation:headin linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+  .bhead .tag{animation:tagin linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+  .fcard:nth-child(odd){animation-name:swingl}
+  .fcard:nth-child(even){animation-name:reveal}
+  .fcard:nth-child(3){animation-name:swingr}
+  .fcard,.card,.lockbar,.sharecopy,.step{animation-range:entry 0% entry 80%}
+  .sharecopy{animation-name:swingr}
+  .phonewrap{animation:phoneturn linear both;animation-timeline:view();animation-range:entry 0% exit 60%}
+  section.block::before{animation:drift linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+}}
+@media (prefers-reduced-motion:reduce){[data-tilt]{transform:none;transition:none}[data-tilt]::after{display:none}.phone .track{animation:none}.phone{transform:none}}

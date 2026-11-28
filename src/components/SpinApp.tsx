@@ -480,6 +480,34 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  /* Cards marked data-tilt lean toward the cursor; the phone mock plays its feed while it is on screen. */
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cur: HTMLElement | null = null;
+    const rest = (el: HTMLElement) => { el.style.setProperty("--trx", "0deg"); el.style.setProperty("--try", "0deg"); el.classList.remove("tilting"); };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const el = (e.target as Element | null)?.closest?.<HTMLElement>("[data-tilt]") ?? null;
+      if (cur && cur !== el) rest(cur);
+      cur = el;
+      if (!el) return;
+      const r = el.getBoundingClientRect(), max = Number(el.dataset.tilt) || 8;
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      el.classList.add("tilting");
+      el.style.setProperty("--tmx", `${(x * 100).toFixed(1)}%`);
+      el.style.setProperty("--tmy", `${(y * 100).toFixed(1)}%`);
+      el.style.setProperty("--try", `${((x - 0.5) * max).toFixed(2)}deg`);
+      el.style.setProperty("--trx", `${((0.5 - y) * max * 0.8).toFixed(2)}deg`);
+    };
+    const leave = () => { if (cur) rest(cur); cur = null; };
+    document.addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", leave);
+    const phone = document.querySelector(".phone");
+    const io = new IntersectionObserver(([en]) => en.target.classList.toggle("inview", en.isIntersecting), { threshold: 0.35 });
+    if (phone) io.observe(phone);
+    return () => { document.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave); io.disconnect(); };
+  }, []);
+
   /* ---------- view ---------- */
   const w = me?.wallet;
   const signedIn = !!me?.signedIn;
@@ -492,7 +520,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     ? <>Your <b>free spin</b> comes back tomorrow. Extra spins are $1.</>
     : <>You get <b>1 free spin every day</b>. Extra spins are $1.</>;
   const initial = (me?.email ?? "?").trim().charAt(0).toUpperCase() || "?";
-  const ghosts = idea ? names.filter((n) => n !== idea.name).slice(0, 2) : names.slice(0, 2);
+  const feed = (idea ? names.filter((n) => n !== idea.name) : names).slice(0, 9);
 
   return (
     <>
@@ -568,7 +596,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
                   ))}
                 </div>
                 {idea.later && (
-                  <div className="later">
+                  <div className="later" data-tilt="5">
                     <small>Where this can go</small>
                     <strong>{idea.later}<span> a month</span></strong>
                     <p>Some people who stick with this for {idea.laterWhen} get here. Most earn less, and nothing is guaranteed.</p>
@@ -600,7 +628,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
           )}
           <div className="progress" aria-hidden="true"><i style={{ width: `${stepKeys.length ? (doneCount / stepKeys.length) * 100 : 0}%` }} /></div>
           {!idea && (
-            <div className="card"><h3>Spin first</h3><p style={{ margin: 0 }}>Your step-by-step plan shows up here, with the exact sites to use and what to say.</p></div>
+            <div className="card" data-tilt="4"><h3>Spin first</h3><p style={{ margin: 0 }}>Your step-by-step plan shows up here, with the exact sites to use and what to say.</p></div>
           )}
           {idea?.plan.kind === "full" && (
             <>
@@ -666,20 +694,22 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
         <section className="block" id="fresh"><div className="in">
           <div className="bhead"><h2>Fresh every 7 days</h2><span className="tag">{nextDrop}</span></div>
           <div className="fresh">
-            <div className="fcard"><span className="big">+</span><h3>New ideas added</h3><p>Every 7 days we add new money moves that have a better chance of working right now.</p></div>
-            <div className="fcard"><span className="big">−</span><h3>Outdated ones removed</h3><p>Ideas that stop working, like a dead app or a played-out trend, get pulled from the spin.</p></div>
-            <div className="fcard"><span className="big">↻</span><h3>Plans kept current</h3><p>Steps, links and prices get updated so the plan you land on still works this week.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">+</span><h3>New ideas added</h3><p>Every 7 days we add new money moves that have a better chance of working right now.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">−</span><h3>Outdated ones removed</h3><p>Ideas that stop working, like a dead app or a played-out trend, get pulled from the spin.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">↻</span><h3>Plans kept current</h3><p>Steps, links and prices get updated so the plan you land on still works this week.</p></div>
           </div>
         </div></section>
 
         <section className="block" id="share"><div className="in">
           <div className="bhead"><h2>Post your spin</h2></div>
           <div className="share">
-            <div className="phone" role="img" aria-label={`Preview of your clip: what am I doing today? ${idea ? idea.name : "Your next move"}`}>
-              <div className="q">what am I doing today?</div>
-              <div className="ghosts" aria-hidden="true">{ghosts.map((g) => <div key={g}>{g}</div>)}</div>
-              <div className="res">{idea ? idea.name : "Your next move"}</div>
-              <div className="wm">spinday</div>
+            <div className="phonewrap">
+              <div className="phone" data-tilt="16" role="img" aria-label={`Preview of your clip: what am I doing today? ${idea ? idea.name : "Your next move"}`}>
+                <div className="q">what am I doing today?</div>
+                <div className="feed" aria-hidden="true"><div className="track">{[...feed, ...feed].map((g, i) => <div key={i}>{g}</div>)}</div></div>
+                <div className="res">{idea ? idea.name : "Your next move"}</div>
+                <div className="wm">spinday</div>
+              </div>
             </div>
             <div className="sharecopy">
               <p><b>One tap makes a 9:16 clip</b> of the words flying past and landing on yours, ready for TikTok, Reels or Shorts.</p>
