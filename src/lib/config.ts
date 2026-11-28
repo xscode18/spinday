@@ -5,7 +5,7 @@ export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""
 export const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 export const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY ?? "";
 export const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? "";
-export const CURRENCY = (process.env.STRIPE_CURRENCY ?? "cad").toLowerCase();
+export const CURRENCY = (process.env.STRIPE_CURRENCY ?? "usd").toLowerCase();
 /** The free spin resets at midnight in this time zone (the same for everyone, so it can't be gamed). */
 export const RESET_TZ = process.env.SPIN_RESET_TIMEZONE ?? "America/Toronto";
 
