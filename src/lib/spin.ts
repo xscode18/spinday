@@ -13,7 +13,7 @@ export function parseFilters(raw: unknown): Filters {
   const r = (raw ?? {}) as Record<string, unknown>;
   const time = [1, 2, 3].includes(Number(r.time)) ? (Number(r.time) as 1 | 2 | 3) : 3;
   const budget = Number(r.budget) === 0 ? 0 : 20;
-  const kind = ["design", "video", "writing", "helping"].includes(String(r.kind)) ? (r.kind as Kind) : "any";
+  const kind = ["products", "content", "store", "apps"].includes(String(r.kind)) ? (r.kind as Kind) : "any";
   const diff = ["Easy", "Medium"].includes(String(r.diff)) ? (r.diff as Filters["diff"]) : "any";
   return { time, budget, kind, diff };
 }

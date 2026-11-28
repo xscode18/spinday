@@ -7,7 +7,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: "SpinDay · Spin for today's money move",
-  description: "Stop scrolling. Spin once a day and get a real, step-by-step way to make money today.",
+  description: "Stop scrolling. Spin once a day for an online business you can set up today, with a real step-by-step plan.",
   openGraph: { title: "SpinDay", description: "Spin for today's money move." },
 };
 
