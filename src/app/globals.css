@@ -383,8 +383,8 @@ footer nav{flex-wrap:wrap}
 .reel{height:3.9em;font-size:clamp(32px,6vw,68px);perspective:11em;
   -webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent)}
 .word{padding-inline:22px;transform-origin:50% 50% -2.5em;will-change:transform,opacity}
-/* names wrap to two lines on phones, so the drum is wider there to keep the neighbours clear of the centre */
-@media (max-width:700px){.reel{height:4.5em}.word{transform-origin:50% 50% -3.1em}}
+/* names wrap to two or three lines on phones, so the drum is wider there to keep the neighbours clear of the centre */
+@media (max-width:700px){.reel{height:5em}.word{transform-origin:50% 50% -3.5em}}
 .reel.fast .word{filter:blur(1.5px)}
 .word.fast{filter:none}
 
@@ -414,3 +414,5 @@ footer nav{flex-wrap:wrap}
 @keyframes phonein{from{opacity:0;transform:rotateY(-42deg) rotateX(10deg) translateY(40px)}to{opacity:1;transform:rotateY(-12deg) rotateX(4deg)}}
 
 @media (prefers-reduced-motion:reduce){.screen{transform:none;transition:none}.backdrop canvas{transition:none}.screen.flash,#spin.idle{animation:none}.word{will-change:auto}}
+/* the taller drum must not push the spin button off a phone's first screen */
+@media (max-width:700px){.hero{padding-top:34px;gap:22px}.screen{padding-top:30px;gap:18px}}
