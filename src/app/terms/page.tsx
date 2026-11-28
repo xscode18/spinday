@@ -17,10 +17,11 @@ export default function Terms() {
         <h2>Your responsibility</h2>
         <p>You decide whether to try an idea, and you do it at your own risk. You&apos;re responsible for:</p>
         <ul>
-          <li>Following the rules of every site or app you use (for example Fiverr, Upwork, Etsy, eBay, TikTok or YouTube), including their minimum age. Many of them require you to be 18 or older.</li>
+          <li>Following the rules of every site or app you use (for example Etsy, Gumroad, Amazon KDP, Shopify, Stripe, TikTok or YouTube), including their minimum age. Many of them require you to be 18 or older.</li>
           <li>Following the laws where you live, including reporting income and paying any taxes.</li>
-          <li>Only using work, music, images and content you have the right to use, and being honest with the people you work for.</li>
-          <li>Keeping your accounts, passwords and payment details safe. Never pay someone to get &quot;work&quot;.</li>
+          <li>Only using work, music, images and content you have the right to use, and being honest with your customers, buyers and audience (for example, always labelling affiliate links and sponsored posts).</li>
+          <li>Any money you spend to set up or run an idea, such as ads, domains, tools, platform fees or product costs. Many new online businesses earn nothing or lose money, especially at first. Only spend what you can afford to lose.</li>
+          <li>Keeping your accounts, passwords and payment details safe. Be wary of anyone selling a &quot;done-for-you&quot; business or promising guaranteed income.</li>
         </ul>
         <p>Plans link to other sites we don&apos;t own or control. We aren&apos;t responsible for them, and a link isn&apos;t an endorsement.</p>
 
@@ -33,7 +34,7 @@ export default function Terms() {
 
         <h2>Free and paid spins</h2>
         <p>You get one free spin a day, reset at midnight Toronto time. It&apos;s one per person: making extra accounts or using other tricks to get more free spins isn&apos;t allowed, and we may limit free spins per device or network.</p>
-        <p>Extra spins are sold in packs, priced in Canadian dollars. Paid spins don&apos;t expire while SpinDay runs. Because a spin is used the moment you spin, used spins aren&apos;t refundable. If you were charged by mistake or something went wrong, contact us and we&apos;ll make it right. Nothing here limits any rights you have under consumer law where you live.</p>
+        <p>Extra spins are sold in packs, priced in US dollars. Paid spins don&apos;t expire while SpinDay runs. Because a spin is used the moment you spin, used spins aren&apos;t refundable. If you were charged by mistake or something went wrong, contact us and we&apos;ll make it right. Nothing here limits any rights you have under consumer law where you live.</p>
 
         <h2>Unlimited monthly plan</h2>
         <p>The unlimited plan costs $10 USD a month and renews automatically each month until you cancel. You can cancel anytime from your account menu (Manage plan); you keep unlimited spins until the end of the month you&apos;ve paid for, and you won&apos;t be charged again. We don&apos;t give partial refunds for unused time, except where the law requires it. Unlimited means normal personal use; automated or abusive spinning isn&apos;t allowed.</p>

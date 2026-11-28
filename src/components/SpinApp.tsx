@@ -23,14 +23,14 @@ const PACKS = [
 const FILTER_GROUPS: { key: keyof Filters; label: string; opts: [string, string][] }[] = [
   { key: "time", label: "Time", opts: [["1", "Under 30 min"], ["2", "1–2 hrs"], ["3", "All day"]] },
   { key: "budget", label: "Budget", opts: [["0", "$0"], ["20", "≤ $20"]] },
-  { key: "kind", label: "Type", opts: [["any", "Any"], ["design", "Design"], ["video", "Video"], ["writing", "Writing"], ["helping", "Helping"]] },
+  { key: "kind", label: "Type", opts: [["any", "Any"], ["products", "Digital products"], ["content", "Content"], ["store", "Online store"], ["apps", "Apps & AI"]] },
   { key: "diff", label: "Level", opts: [["any", "Any"], ["Easy", "Easy"], ["Medium", "Medium"]] },
 ];
 
 const QUESTIONS: Record<keyof Filters, string> = {
   time: "How much time do you have today?",
   budget: "How much can you spend to start?",
-  kind: "What kind of work sounds good?",
+  kind: "What kind of business sounds good?",
   diff: "How hard do you want it?",
 };
 const PICKS_KEY = "sd-filters";
@@ -152,7 +152,11 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     (async () => {
       let saved: Filters | null = null;
       try { saved = JSON.parse(store.get(PICKS_KEY) ?? "null"); } catch { /* ignore */ }
-      if (saved && typeof saved === "object") setFilters((f) => ({ ...f, ...saved }));
+      if (saved && typeof saved === "object") {
+        const kinds = FILTER_GROUPS.find((g) => g.key === "kind")!.opts.map((o) => o[0]);
+        const clean = { ...saved, kind: kinds.includes(String(saved.kind)) ? saved.kind : "any" };
+        setFilters((f) => ({ ...f, ...clean }));
+      }
       else if (!location.search) setAsk(0);
       const d = new Date(), n = (8 - d.getDay()) % 7 || 7;
       setNextDrop(`Next update in ${n} day${n > 1 ? "s" : ""}`);
@@ -516,8 +520,8 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
               ))}
               <div className="twocol">
                 <div className="card">
-                  <h3>What to charge</h3>
-                  <div className="tablewrap"><table><thead><tr><th>Package</th><th>What they get</th><th>Price</th></tr></thead>
+                  <h3>How it makes money</h3>
+                  <div className="tablewrap"><table><thead><tr><th>Option</th><th>What it is</th><th>Price or payout</th></tr></thead>
                     <tbody>{idea.plan.guide.pricing.map((r) => <tr key={r[0]}><td><b>{r[0]}</b></td><td>{r[1]}</td><td className="num">{r[2]}</td></tr>)}</tbody></table></div>
                   <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>{idea.plan.guide.pricenote}</p>
                 </div>

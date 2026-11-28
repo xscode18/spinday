@@ -274,7 +274,7 @@ function UploadModal({ demo, ideas, defaultIdea, supabaseUrl, supabaseAnonKey, o
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="upt" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <form className="mcard upload" onSubmit={send} noValidate>
         <h3 id="upt">Post your proof</h3>
-        <p>Film yourself doing the idea: your screen, your work, your first message to a client. Up to {MAX_MB} MB.</p>
+        <p>Film yourself doing the idea: your screen, your first listing, your first upload or your first sale. Up to {MAX_MB} MB.</p>
         <label className="fld"><span>Which idea did you do?</span>
           <select value={idea} onChange={(e) => setIdea(e.target.value)}>
             <option value="">Choose an idea</option>
