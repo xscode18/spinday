@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getViewer, history, spendSpin } from "@/lib/wallet";
+import { forgetOldNetworks, getViewer, history, spendSpin } from "@/lib/wallet";
 import { landed, parseFilters, pick } from "@/lib/spin";
 
 // The server picks the idea and spends the spin. The free spin is tied to the account (or, without
@@ -15,6 +15,7 @@ export async function POST(req: Request) {
   const result = await spendSpin(viewer, idea.id, filters);
   if (result.kind === "ip_limit") return NextResponse.json({ error: "network", wallet: result.wallet }, { status: 402 });
   if (result.kind === "none") return NextResponse.json({ error: "nospins", wallet: result.wallet }, { status: 402 });
+  if (Math.random() < 0.05) await forgetOldNetworks().catch(() => {});
   const after = await history(viewer.owner);
   return NextResponse.json({ idea: landed(idea), kind: result.kind, wallet: result.wallet, streak: after.streak });
 }

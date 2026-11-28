@@ -4,6 +4,10 @@ import { addCredits, getSub, getViewer, getWallet, saveSub } from "@/lib/wallet"
 import { stripe } from "@/lib/stripe";
 
 
+// Shown above the Pay button on Stripe's page, so the buyer agrees before paying.
+const FINAL_SALE = "All sales are final. Your spins are delivered right away, so you agree that any right to cancel or change your mind ends once they are delivered.";
+const FINAL_SALE_PLAN = "Renews every month until you cancel (anytime, from your account menu). Payments are final: your plan starts right away, so you agree that any right to change your mind ends once it starts.";
+
 export async function POST(req: Request) {
   const viewer = (await getViewer(true))!;
   const { pack, plan } = (await req.json().catch(() => ({}))) as { pack?: string; plan?: string };
@@ -46,6 +50,7 @@ export async function POST(req: Request) {
           },
         },
       ],
+      custom_text: { submit: { message: FINAL_SALE_PLAN } },
       success_url: `${origin}/?paid={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/?canceled=1`,
     });
@@ -67,6 +72,7 @@ export async function POST(req: Request) {
         },
       },
     ],
+    custom_text: { submit: { message: FINAL_SALE } },
     // No payment_method_types: Checkout then shows every method switched on in the Stripe
     // dashboard, including Apple Pay and Google Pay on devices that support them.
     success_url: `${origin}/?paid={CHECKOUT_SESSION_ID}`,

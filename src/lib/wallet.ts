@@ -184,6 +184,14 @@ export async function spendSpin(v: Viewer, ideaId: string, filters: unknown): Pr
   return { kind: row.kind, wallet: { freeLeft, credits: row.credits, unlimited: false } };
 }
 
+/** Data minimisation: scrambled network addresses are only needed for the day they were used. */
+export async function forgetOldNetworks() {
+  if (DEMO) return;
+  const d = new Date(`${today()}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 2);
+  await supabaseAdmin().from("guest_ip_days").delete().lt("day", d.toISOString().slice(0, 10));
+}
+
 /** Credits a purchase once per checkout session. */
 export async function addCredits(sessionId: string, owner: string, spins: number, amount: number | null, currency: string | null) {
   if (DEMO) {

@@ -53,7 +53,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
   const [kicker, setKicker] = useState("Today you're going to…");
   const [locked, setLocked] = useState(false);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
-  const [modal, setModal] = useState<null | "auth" | "pay" | "sent">(null);
+  const [modal, setModal] = useState<null | "auth" | "pay" | "sent" | "delete">(null);
   const [authCopy, setAuthCopy] = useState({ title: "Make your account", why: "" });
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
@@ -344,6 +344,15 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
     else toast("Couldn't open your plan settings. Try again in a minute.");
   };
 
+  const deleteAccount = async () => {
+    setBusy(true);
+    const r = await fetch("/api/account/delete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: "DELETE" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setBusy(false); toast(j.error ?? "Couldn't delete your account. Try again."); return; }
+    if (supabase) await supabase.auth.signOut().catch(() => {});
+    location.replace("/");
+  };
+
   const lock = () => {
     setLocked(true);
     savePlan(true, checked);
@@ -424,15 +433,15 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
             ))}
           </div>
           <div className="right">
-            <a className="pill rankpill" href="/leaderboard" title="Ranks and leaderboard" aria-label="Leaderboard">🏆<span> Leaderboard</span></a>
-            {streak > 0 && <span className="pill streak" title="Days in a row you've spun">🔥 {streak}-day streak</span>}
+            <a className="pill rankpill" href="/leaderboard" title="Ranks and leaderboard" aria-label="Leaderboard"><span aria-hidden="true">🏆</span><span> Leaderboard</span></a>
+            {streak > 0 && <span className="pill streak" title="Days in a row you've spun"><span aria-hidden="true">🔥 </span>{streak}-day streak</span>}
             <span className="pill">{me ? pill : " "}</span>
             {me && !signedIn && (
               <button className="signbtn" onClick={() => openAuth("Save your streak", "Optional. Add your email so your streak, plans and spins follow you to any device.")}>Sign in</button>
             )}
             {signedIn && (
               <div className="acct">
-                <button className="avatar" aria-label="Account" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>{initial}</button>
+                <button className="avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>{initial}</button>
                 {menu && (
                   <div className="menu">
                     <small>{me?.email}</small>
@@ -441,6 +450,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
                       ? <button onClick={managePlan}>Manage plan</button>
                       : <button onClick={() => { setMenu(false); setModal("pay"); }}>Buy spins</button>}
                     <button onClick={signOut}>Sign out</button>
+                    <button className="danger" onClick={() => { setMenu(false); setModal("delete"); }}>Delete my account</button>
                   </div>
                 )}
               </div>
@@ -448,16 +458,17 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
           </div>
         </div>
       </header>
-      <div className="ticker" aria-hidden="true"><div>{"ONE FREE SPIN EVERY DAY   ·   NEW IDEAS EVERY SEVEN DAYS   ·   NO COURSES   ·   NO GURUS   ·   SPIN   ·   ACT   ·   GET PAID   ·   ".repeat(2)}</div></div>
+      <div className="ticker" aria-hidden="true"><div>{"ONE FREE SPIN EVERY DAY   ·   NEW IDEAS EVERY SEVEN DAYS   ·   NO COURSES   ·   NO GURUS   ·   SPIN   ·   ACT   ·   REPEAT   ·   ".repeat(2)}</div></div>
 
-      <main>
+      <main id="main">
         <div className="in hero" id="top">
           <h1 className="headline">Stop scrolling. <mark>Spin</mark> for today&apos;s money move.</h1>
           <div className="screen" ref={screenRef}>
             <span className="sticker s1">1 free spin daily</span>
             <span className="sticker s2">New ideas weekly</span>
             <div className="kicker">{kicker}</div>
-            <div className="reel" ref={reelRef} aria-live="polite" />
+            <div className="reel" ref={reelRef} aria-hidden="true" />
+            <p className="sr" role="status">{spinning ? "Spinning" : idea ? `You landed on: ${idea.name}` : ""}</p>
             <div className="cta">
               <button className={`btn${!idea && !spinning ? " idle" : ""}`} id="spin" disabled={spinning || !me} onClick={spin}>{spinLabel}</button>
               {idea && !locked && <button className="btn pinkb" disabled={spinning} onClick={lock}>Lock it in</button>}
@@ -467,7 +478,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
               <div className="landing show" key={landKey}>
                 <p className="how"><b>How you get paid:</b> {idea.how}</p>
                 <div className="stats">
-                  {[["First try makes", idea.earn], ["Costs", idea.cost], ["Time", TIME_LABEL[idea.time]], ["Level", idea.diff]].map(([k, v]) => (
+                  {[["First try could make", idea.earn], ["Costs", idea.cost], ["Time", TIME_LABEL[idea.time]], ["Level", idea.diff]].map(([k, v]) => (
                     <div className="stat" key={k}><small>{k}</small><strong>{v}</strong></div>
                   ))}
                 </div>
@@ -480,6 +491,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
                       <input id="saveemail" type="email" placeholder="you@email.com" autoComplete="email" value={saveEmail} onChange={(e) => setSaveEmail(e.target.value)} />
                       <button className={`btn white${busy ? " busy" : ""}`} type="submit">Save it</button>
                     </div>
+                    <small className="consent">We only use it to sign you in. No marketing. By continuing you confirm you&apos;re 13 or older and agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy</a>.</small>
                   </form>
                 )}
                 <a className="scrollcue" href="#plan">See the full plan ↓</a>
@@ -570,7 +582,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
         <section className="block" id="share"><div className="in">
           <div className="bhead"><h2>Post your spin</h2></div>
           <div className="share">
-            <div className="phone" aria-label="Clip preview">
+            <div className="phone" role="img" aria-label={`Preview of your clip: what am I doing today? ${idea ? idea.name : "Your next move"}`}>
               <div className="q">what am I doing today?</div>
               <div className="ghosts" aria-hidden="true">{ghosts.map((g) => <div key={g}>{g}</div>)}</div>
               <div className="res">{idea ? idea.name : "Your next move"}</div>
@@ -622,16 +634,16 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
               <button className={`auth emailbtn${busy ? " busy" : ""}`} type="submit">Email me a sign-in link</button>
             </form>
             <button className="btn white" onClick={() => { setModal(null); afterAuth.current = null; store.set(AFTER_KEY, ""); }}>Not now</button>
-            <p className="demo">No password needed</p>
+            <p className="consent">By continuing you confirm you&apos;re 13 or older (under 18: with a parent or guardian&apos;s OK) and agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>. We only use your email to sign you in and for receipts.</p>
           </div>
         </div>
       )}
 
       {modal === "sent" && (
-        <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setModal(null)}>
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sentt" onClick={(e) => e.target === e.currentTarget && setModal(null)}>
           <div className="mcard sent">
             <span className="big" aria-hidden="true">✉️</span>
-            <h3>Check your email</h3>
+            <h3 id="sentt">Check your email</h3>
             <p>We sent a sign-in link to <b>{sentTo}</b>. Open it on this device and you&apos;ll land back here, signed in.</p>
             <button className="btn white" onClick={() => setModal(null)}>Done</button>
           </div>
@@ -655,7 +667,7 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
             </div>
             <button className={`btn${busy ? " busy" : ""}`} onClick={buy}>Pay ${pack.price} and spin</button>
             <div className="plan">
-              <div><b>Unlimited · $10/month</b><span>Spin as much as you want. Cancel anytime.</span></div>
+              <div><b>Unlimited · $10/month</b><span>Spin as much as you want. Renews monthly until you cancel, anytime from your account menu.</span></div>
               <button className={`btn white${busy ? " busy" : ""}`} onClick={goMonthly}>Go unlimited</button>
             </div>
             {!signedIn && (
@@ -664,7 +676,19 @@ export default function SpinApp({ names, demo, paymentsLive, supabaseUrl, supaba
               </button>
             )}
             <button className="btn white" onClick={() => setModal(null)}>Maybe tomorrow</button>
+            <p className="consent">Prices in US dollars, no extra fees. All sales are final: spins are delivered right away, so there are no refunds except where the law requires. By paying you agree to the <a href="/terms">Terms</a> and <a href="/refunds">Refund policy</a>.</p>
             <p className="demo">{paymentsLive ? "Secure checkout by Stripe" : "Test mode · no real payment"}</p>
+          </div>
+        </div>
+      )}
+
+      {modal === "delete" && (
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="delt" onClick={(e) => e.target === e.currentTarget && !busy && setModal(null)}>
+          <div className="mcard">
+            <h3 id="delt">Delete your account?</h3>
+            <p>This permanently deletes your sign-in, email, streak, spins, leaderboard name and proof videos. {w?.unlimited ? "Your unlimited plan is cancelled now. " : ""}Unused spins are lost and nothing is refunded. It can&apos;t be undone.</p>
+            <button className="btn white" onClick={() => setModal(null)} disabled={busy}>Keep my account</button>
+            <button className={`btn dangerbtn${busy ? " busy" : ""}`} onClick={deleteAccount} disabled={busy}>{busy ? "Deleting…" : "Delete everything"}</button>
           </div>
         </div>
       )}
