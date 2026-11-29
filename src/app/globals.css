@@ -672,3 +672,7 @@ footer.wx nav a{color:rgba(255,255,255,.86)}
 footer.wx nav a:hover,footer.wx a{color:#fff}
 footer.wx .fine{color:rgba(255,255,255,.6)}
 @media (prefers-reduced-motion:reduce){main.wx #fresh::before{animation:none}}
+
+/* the plain-words line under a jargon title */
+.plain{margin:0;font:500 17px/1.3 var(--display);letter-spacing:-.02em;color:var(--fg)}
+.plain span{display:block;font:400 11px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}

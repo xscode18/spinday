@@ -54,3 +54,10 @@ export const TEST_WALLET = { freeLeft: false, credits: 0, unlimited: true } as c
  * Photo credit and licence: see CREDITS.md.
  */
 export const HOLIDAY: "xmas" | null = process.env.HOLIDAY_THEME === "off" ? null : "xmas";
+
+/**
+ * Where the video review page lives. Deliberately not "/admin". The path is only a second layer: proxy.ts
+ * answers 404 here, and on every /api/admin route, for anyone whose sign-in email isn't in ADMIN_EMAILS.
+ * If you change it, rename the folder src/app/desk-k7m2x9 to match.
+ */
+export const ADMIN_PATH = "/desk-k7m2x9";

@@ -12,7 +12,7 @@ type Range = "week" | "all";
 interface Row { place: number; nickname: string; you: boolean; value: number; detail: string }
 interface Video { id: string; nickname: string; idea: string; caption: string | null; likes: number; liked: boolean; mine: boolean; url: string; at: string }
 interface Tier { name: string; points: number; next: { name: string; min: number } | null; progress: number }
-interface Profile { signedIn: boolean; nickname?: string | null; admin?: boolean; videos?: number; likes?: number; pending?: number; tier?: Tier }
+interface Profile { signedIn: boolean; nickname?: string | null; admin?: boolean; adminPath?: string; videos?: number; likes?: number; pending?: number; tier?: Tier }
 interface Props { demo: boolean; ideas: { id: string; name: string }[]; supabaseUrl: string; supabaseAnonKey: string }
 
 const BOARDS: { id: Board; label: string; unit: string; blurb: string }[] = [
@@ -106,7 +106,7 @@ export default function Leaderboard({ demo, ideas, supabaseUrl, supabaseAnonKey 
         <div className="in">
           <Link href="/" className="brand" style={{ textDecoration: "none", color: "inherit" }}>spin<i>day</i></Link>
           <div className="right">
-            {me?.admin && <Link className="pill" href="/admin">Review videos</Link>}
+            {me?.admin && me.adminPath && <Link className="pill" href={me.adminPath}>Review videos</Link>}
             <Link className="signbtn" href="/" style={{ textDecoration: "none" }}>Spin</Link>
           </div>
         </div>

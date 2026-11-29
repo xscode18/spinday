@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getViewer } from "@/lib/wallet";
+import { ADMIN_PATH } from "@/lib/config";
 import { getNickname, isAdmin, myStats, setNickname } from "@/lib/ranks";
 
 // Your leaderboard name and rank.
@@ -7,7 +8,7 @@ export async function GET() {
   const v = await getViewer();
   if (!v || v.guest) return NextResponse.json({ signedIn: false });
   const [nickname, stats] = await Promise.all([getNickname(v.owner), myStats(v.owner)]);
-  return NextResponse.json({ signedIn: true, nickname, admin: isAdmin(v), ...stats });
+  return NextResponse.json({ signedIn: true, nickname, admin: isAdmin(v), adminPath: isAdmin(v) ? ADMIN_PATH : undefined, ...stats });
 }
 
 export async function POST(req: Request) {
