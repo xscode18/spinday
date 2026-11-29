@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { ADMIN_EMAILS, ADMIN_PATH } from "@/lib/config";
 
 // Keeps the Supabase sign-in session fresh on every page/API request.
 export async function proxy(request: NextRequest) {
@@ -18,7 +19,18 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  const { data } = await supabase.auth.getUser();
+
+  // The review page and its API don't exist as far as anyone but an approver can tell: a plain 404, no sign-in prompt.
+  const path = request.nextUrl.pathname;
+  if (path === ADMIN_PATH || path.startsWith(`${ADMIN_PATH}/`) || path.startsWith("/api/admin")) {
+    const email = data.user?.email?.toLowerCase();
+    if (!email || !ADMIN_EMAILS.includes(email)) {
+      if (path.startsWith("/api/")) return NextResponse.json({ error: "Not found." }, { status: 404 });
+      return NextResponse.rewrite(new URL("/_gone", request.url), { status: 404 });
+    }
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   return response;
 }
 

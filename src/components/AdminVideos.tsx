@@ -12,7 +12,7 @@ export default function AdminVideos() {
 
   useEffect(() => {
     fetch("/api/admin/videos").then(async (r) => {
-      if (r.status === 403) { setDenied(true); return; }
+      if (!r.ok) { setDenied(true); return; }
       setList((await r.json()).videos ?? []);
     }).catch(() => setList([]));
   }, []);
@@ -29,7 +29,7 @@ export default function AdminVideos() {
         <p>Approve proof that shows someone actually doing a SpinDay idea. Reject anything with private info, hate, nudity or spam. Rejected files are deleted.</p>
         <p><Link href="/leaderboard">← Back to the leaderboard</Link></p>
       </div>
-      {denied ? <div className="empty"><h3>Not allowed</h3><p>Sign in with an email listed in ADMIN_EMAILS.</p></div>
+      {denied ? <div className="empty"><h3>Nothing here</h3></div>
         : list === null ? <div className="rows skel" />
         : list.length === 0 ? <div className="empty"><h3>All caught up</h3><p>No videos waiting.</p></div>
         : (

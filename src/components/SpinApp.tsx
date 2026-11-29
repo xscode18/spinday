@@ -11,7 +11,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 interface GuideStep { t: string; min?: string; d?: string; go?: [string, string][]; script?: string }
 interface Guide { phases: { when: string; sub: string; steps: GuideStep[] }[]; pricing: [string, string, string][]; pricenote: string; mistakes: string[] }
 type Plan = { kind: "full"; guide: Guide } | { kind: "short"; steps: string[]; tools: string[] };
-interface Idea { id: string; name: string; how: string; real: string; earn: string; later?: string; laterWhen?: string; cost: string; time: 1 | 2 | 3; diff: string; plan: Plan }
+interface Idea { id: string; name: string; plain?: string; how: string; real: string; earn: string; later?: string; laterWhen?: string; cost: string; time: 1 | 2 | 3; diff: string; plan: Plan }
 interface Wallet { freeLeft: boolean; credits: number; unlimited?: boolean }
 interface Me { signedIn: boolean; email?: string | null; wallet?: Wallet; streak?: number; last?: Idea | null }
 type Filters = { time: string; budget: string; kind: string; diff: string };
@@ -616,6 +616,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
             <div className="daily">{daily}</div>
             {idea && !spinning && (
               <div className="landing show" key={landKey}>
+                {idea.plain && idea.plain !== idea.name && <p className="plain"><span>In plain words</span>{idea.plain}</p>}
                 <p className="how"><b>How you get paid:</b> {idea.how}</p>
                 <div className="stats">
                   {[["First try could make", idea.earn], ["Costs", idea.cost], ["Time", TIME_LABEL[idea.time]], ["Level", idea.diff]].map(([k, v]) => (

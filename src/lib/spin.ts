@@ -56,6 +56,7 @@ export type PlanPayload =
 export interface LandedIdea {
   id: string;
   name: string;
+  plain: string;
   how: string;
   real: string;
   earn: string;
@@ -72,6 +73,7 @@ export function landed(idea: Idea): LandedIdea {
   return {
     id: idea.id,
     name: idea.name,
+    plain: idea.plain,
     how: idea.how,
     real: idea.real,
     earn: idea.earn,

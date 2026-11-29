@@ -11,6 +11,8 @@ export type Level = "Easy" | "Medium";
 export interface Idea {
   id: string;
   name: string;
+  /** The same idea in plain words, shown under the title once it lands. */
+  plain: string;
   how: string;
   real: string;
   time: 1 | 2 | 3;
@@ -154,8 +156,46 @@ const LATER: Record<string, [string, string]> = {
 };
 
 
+/**
+ * Titles as they appear on the reel: dressed up in business jargon so they sound like a real venture.
+ * The plain name stays in ROWS and is shown under the title once the idea lands, and the plan and the
+ * numbers underneath stay exactly as honest as before. No title may promise or imply earnings.
+ */
+const TITLES: Record<string, string> = {
+  templates: "Productize Design Assets on Etsy",
+  notion: "Ship a Notion Workspace Product Line",
+  planners: "Launch a Print-at-Home Planner Brand",
+  sheets: "Monetize Spreadsheet Automation Systems",
+  presets: "License a Signature Photo Preset Suite",
+  ebook: "Publish a Micro-Ebook Knowledge Product",
+  course: "Package Your Expertise into a Digital Course",
+  prompts: "Engineer Premium AI Prompt Libraries",
+  wallart: "Run a Digital Wall Art Micro-Brand",
+  tpt: "Scale an EdTech Resource Storefront",
+  beats: "License Your Beats as Royalty Assets",
+  resumetpl: "Launch a Career-Branding Template Studio",
+  faceless: "Deploy a Faceless TikTok Content Engine",
+  ytfaceless: "Build a Faceless YouTube Media Asset",
+  newsletter: "Grow a Sponsor-Backed Niche Newsletter",
+  affblog: "Build an SEO Affiliate Authority Site",
+  pinaff: "Run a Pinterest Affiliate Traffic Funnel",
+  community: "Launch a Paid Membership Community",
+  podcast: "Launch a Niche Podcast Media Brand",
+  pod: "Launch a Print-on-Demand Apparel Label",
+  redbubble: "Syndicate Designs Across POD Marketplaces",
+  kdp: "Publish Low-Content Books on Amazon KDP",
+  coloring: "Launch a Coloring Book Imprint on Amazon",
+  dropship: "Launch a Zero-Inventory Ecommerce Brand",
+  microsaas: "Launch a Micro-SaaS with Recurring Billing",
+  aiapp: "Ship an AI-Powered Micro-Tool",
+  chromeext: "Build a Monetized Chrome Extension",
+  toolsite: "Launch an Ad-Monetized Utility Site",
+  directory: "Build a Monetized Niche Directory",
+  framer: "Sell Premium No-Code Website Templates",
+};
+
 export const IDEAS: Idea[] = ROWS.map(([id, name, how, real, time, budget, kind, earn, cost, diff, steps, tools]) => ({
-  id, name, how, real, time, budget, kind, earn, cost, diff, steps, tools,
+  id, name: TITLES[id] ?? name, plain: name, how, real, time, budget, kind, earn, cost, diff, steps, tools,
   later: LATER[id]?.[0] ?? "", laterWhen: LATER[id]?.[1] ?? "",
 }));
 
