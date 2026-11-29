@@ -635,3 +635,40 @@ section.block:nth-of-type(even)::before{right:auto;left:-14%;top:20%}
 @keyframes swingr{from{opacity:0;translate:110px 50px;rotate:y -62deg;scale:.82}to{opacity:1;translate:0 0;rotate:y 0deg;scale:1}}
 @keyframes headin{from{opacity:0;translate:-90px 0;scale:.9}to{opacity:1;translate:0 0;scale:1}}
 @media (prefers-reduced-motion:reduce){.reelv{animation:none;transform:translateY(-71.4286%)}.clipv.mine .res,.fcard .big,.fcard::before{animation:none}}
+
+/* ---------- round 6: the winter look runs through the whole home page (only while the holiday theme is on: main.wx / footer.wx) ---------- */
+:root{--serif:var(--font-serif),"Iowan Old Style","Palatino Linotype",Georgia,serif}
+:root:has(main.wx){--bg:#F3F6FA;--raise:#E9EFF7;--line:#DBE3EE;--line2:#C6D1E0;--accent-soft:#E3EBFB}
+@media (prefers-color-scheme:dark){:root:has(main.wx):not([data-theme="light"]){--bg:#0A1020;--surface:#111A2E;--raise:#17223A;--line:#23314E;--line2:#34456A;--accent-soft:#182647}}
+/* serif accents */
+.wx .headline mark,.wx .festive{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.01em}
+.wx .headline mark{font-size:1.06em}
+.wx .festive{font-size:15px}
+.wx .bhead h2{font-family:var(--serif);font-weight:500;letter-spacing:-.02em}
+.wx .fcard h3,.wx .card h3{font-family:var(--serif);font-weight:500;font-size:1.2em;letter-spacing:-.01em}
+/* a snowflake sits on each section's top line */
+main.wx section.block::after{content:"❄";position:absolute;top:0;left:50%;translate:-50% -50%;z-index:2;padding:0 14px;background:var(--bg);color:var(--line2);font-size:15px;line-height:1}
+/* a far ridge of peaks along the bottom of the light sections */
+main.wx #plan,main.wx #share{background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1340 220' preserveAspectRatio='none'%3E%3Cpath fill='%23b9c8de' fill-opacity='.28' d='M0 220V150l90-60 70 44 110-104 96 82 84-50 120 96 90-70 76 40 130-118 104 96 80-44 110 74 96-58 84 62v130z'/%3E%3Cpath fill='%23b9c8de' fill-opacity='.22' d='M0 220v-40l160-70 120 56 140-90 150 84 130-60 170 76 150-96 140 70 130-44 150 60v54z'/%3E%3C/svg%3E") 50% 100%/max(100%,900px) 200px no-repeat}
+/* the chalet at dusk behind "Fresh every 7 days" */
+main.wx #fresh{color:#fff;border-top-color:transparent;background:
+  linear-gradient(180deg,rgba(8,14,32,.62),rgba(8,14,32,.34) 45%,rgba(8,14,32,.7)),#0E1830 url(/holiday/chalet.webp) 50% 50%/cover no-repeat}
+main.wx #fresh::before{inset:-200px 0 0;width:auto;aspect-ratio:auto;left:0;right:0;top:0;opacity:.8;animation:snow 14s linear infinite;
+  background:radial-gradient(1.6px 1.6px at 20px 30px,#fff 55%,transparent),radial-gradient(1.2px 1.2px at 110px 140px,#fff 55%,transparent),radial-gradient(2.2px 2.2px at 170px 70px,rgba(255,255,255,.8) 55%,transparent),radial-gradient(1.2px 1.2px at 60px 180px,#fff 55%,transparent);background-size:200px 200px}
+main.wx #fresh::after{background:#0E1830;color:rgba(255,255,255,.7);border-radius:99px;padding:6px 14px}
+main.wx #fresh .tag{background:rgba(255,255,255,.16);color:#fff}
+main.wx #fresh .fcard{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 24px 50px -30px rgba(0,0,0,.6)}
+@media (hover:hover){main.wx #fresh .fcard{-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}}
+@media (hover:none){main.wx #fresh .fcard{background:rgba(14,24,48,.62)}}
+main.wx #fresh .fcard p{color:rgba(255,255,255,.84)}
+main.wx #fresh .fcard .big{background:rgba(255,255,255,.2);color:#fff}
+/* the footer is the night sky over the peaks */
+footer.wx{position:relative;border-top:0;color:rgba(255,255,255,.78);padding-top:320px;background:linear-gradient(180deg,var(--bg) 0,#0A1020 300px)}
+footer.wx::before{content:"";position:absolute;inset:0 0 auto;height:380px;background:url(/holiday/peaks.webp) 50% 58%/cover no-repeat;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26%,#000 62%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 26%,#000 62%,transparent 100%)}
+footer.wx>.in{position:relative}
+footer.wx nav a{color:rgba(255,255,255,.86)}
+footer.wx nav a:hover,footer.wx a{color:#fff}
+footer.wx .fine{color:rgba(255,255,255,.6)}
+@media (prefers-reduced-motion:reduce){main.wx #fresh::before{animation:none}}

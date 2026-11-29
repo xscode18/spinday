@@ -50,10 +50,10 @@ const store = {
 /** The fake video feed in the phone mock: what everyone else is scrolling past. Photo credits in CREDITS.md. */
 const CLIPS = [
   { img: "car-street", who: "@dreamgarage", text: "one day…", likes: "48.2K", talk: "912" },
-  { img: "jet", who: "@jetlagged", text: "monday commute, apparently", likes: "103K", talk: "2,140" },
-  { img: "yacht", who: "@outatsea", text: "must be nice", likes: "76.5K", talk: "1,308" },
-  { img: "car-orange", who: "@orange.crush", text: "manifesting", likes: "211K", talk: "5,077" },
-  { img: "pool", who: "@poolside.pov", text: "still scrolling?", likes: "64.9K", talk: "803" },
+  { img: "chalet", who: "@chalet.life", text: "snowed in. shame.", likes: "103K", talk: "2,140" },
+  { img: "car-snow", who: "@snowdrift", text: "winter tyres, allegedly", likes: "211K", talk: "5,077" },
+  { img: "jet", who: "@jetlagged", text: "monday commute, apparently", likes: "76.5K", talk: "1,308" },
+  { img: "fire", who: "@fireside.pov", text: "still scrolling?", likes: "64.9K", talk: "803" },
 ];
 
 interface Props { names: string[]; demo: boolean; testSpins: boolean; holiday?: "xmas" | null; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
@@ -274,11 +274,28 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     document.documentElement.classList.add("spinning");
     tap();
     whoosh();
+    // If the spin doesn't go through, turn the reel back to what it showed before.
+    const restore = () => { void flipTo(idea ? idea.name : "Your next move", ghost(idea ? idea.name : ""), reduce.current ? 0 : 220, idea ? "landed" : "idle").catch(() => {}); };
     try {
-    const res = await fetch("/api/spin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(filters) });
-    const j = await res.json().catch(() => ({}));
+    // The words start turning on the tap itself; the answer from the server is picked up while they spin.
+    type Reply = { res: Response; j: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    let reply: Reply | null = null, failed = false;
+    const req: Promise<Reply> = fetch("/api/spin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(filters) })
+      .then(async (res) => ({ res, j: await res.json().catch(() => ({})) }));
+    req.then((v) => { reply = v; }, () => { failed = true; });
+    let lead = ghost("");
+    if (!reduce.current) {
+      while (!reply && !failed) {
+        const next = ghost(lead);
+        tick(0);
+        await flipTo(lead, next, 45);
+        lead = next;
+      }
+    }
+    const { res, j } = await req;
     if (!res.ok) {
       stop();
+      restore();
       if (j.wallet) setMe((m) => (m ? { ...m, wallet: j.wallet } : m));
       if (j.error === "nospins") { setNetworkUsed(false); setModal("pay"); }
       else if (j.error === "network") { setNetworkUsed(true); setModal("pay"); }
@@ -297,6 +314,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
         seq.push(t);
       }
       seq.push(pick.name);
+      if (lead !== pick.name) seq[0] = lead;
       for (let k = 0; k < 34; k++) {
         const p = k / 34, ms = Math.round(45 + Math.pow(p, 3) * 330);
         if (k === 26) stageFx.energy = 0.35;
@@ -314,9 +332,10 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     celebrate();
     } catch {
       stop();
+      restore();
       toast("Couldn't reach SpinDay. Your spin wasn't used. Check your connection and try again.");
     }
-  }, [spinning, me, filters, names, flipTo, celebrate, toast, showIdea, ghost]);
+  }, [spinning, me, idea, filters, names, flipTo, celebrate, toast, showIdea, ghost]);
 
   const afterSignIn = useCallback(async () => {
     const data = await loadMe();
@@ -576,7 +595,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
       </header>
       <div className="ticker" aria-hidden="true"><div>{"ONE FREE SPIN EVERY DAY   ·   NEW IDEAS EVERY SEVEN DAYS   ·   NO COURSES   ·   NO GURUS   ·   SPIN   ·   ACT   ·   REPEAT   ·   ".repeat(2)}</div></div>
 
-      <main id="main">
+      <main id="main" className={holiday === "xmas" ? "wx" : undefined}>
         <div className={`in hero${holiday ? ` ${holiday}` : ""}`} id="top">
           {holiday === "xmas" && <p className="festive"><span aria-hidden="true">❄</span> Merry Christmas from SpinDay</p>}
           <h1 className="headline">Stop scrolling. <mark>Spin</mark> for today&apos;s money move.</h1>
@@ -739,7 +758,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
           </div>
         </div></section>
       </main>
-      <Footer credit={holiday === "xmas" ? <>Background photo of St. Moritz by <a href="https://unsplash.com/@muolor" rel="noopener">Renato Muolo</a> on <a href="https://unsplash.com/photos/_6QrtnCWW2I" rel="noopener">Unsplash</a>.</> : undefined} />
+      <Footer credit={holiday === "xmas" ? <>Photos by Renato Muolo, Teo Leguay, Anurag Bhgsain and others on <a href="https://unsplash.com" rel="noopener">Unsplash</a>.</> : undefined} />
 
       {ask !== null && (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="askt">

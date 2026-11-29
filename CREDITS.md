@@ -19,9 +19,18 @@ All from Unsplash under the Unsplash License (https://unsplash.com/license): fre
 | File (`public/feed/`) | Photographer | Source |
 | :-- | :-- | :-- |
 | `car-street.webp` | John Matychuk | https://unsplash.com/photos/orange-sports-car-on-brick-street-FgTcokJpm9w |
-| `car-orange.webp` | Yuriy Bogdanov | https://unsplash.com/photos/orange-sports-car-dnRfgaxfHj0 |
+| `chalet.webp` | Darien Attridge | https://unsplash.com/photos/a-large-log-cabin-surrounded-by-deep-snow-ISLie30lRsU |
+| `car-snow.webp` | Håkon Sataøen | https://unsplash.com/photos/black-vehicle-rYOrLvEU2Hk |
 | `jet.webp` | Chris Leipelt | https://unsplash.com/photos/private-jet-on-tarmac-at-sunset-6w_dYdazo20 |
-| `yacht.webp` | nikldn | https://unsplash.com/photos/aerial-photography-of-white-yacht-on-calm-waters-t-6GW8T6Jsc |
-| `pool.webp` | big.tiny.belly | https://unsplash.com/photos/infinity-pool-overlooking-blue-bay-XtnNrQYC7ts |
+| `fire.webp` | Clay Banks | https://unsplash.com/photos/a-living-room-with-a-fire-place-inside-of-it-f_6yPIgDxxs |
 
 The feed layout is our own generic design and does not use any app's logo or branding. Handles and counts in it are made up.
+
+## Winter section backgrounds (Christmas theme)
+
+Unsplash License, downloaded 2026-11-29, resized and compressed. No people or logos.
+
+| File (`public/holiday/`) | Used for | Photographer | Source |
+| :-- | :-- | :-- | :-- |
+| `chalet.webp` | "Fresh every 7 days" section | Teo Leguay | https://unsplash.com/photos/brown-wooden-houses-surrounded-by-mountain-taken-at-nighttime-vqaLqlWPb2c |
+| `peaks.webp` | Footer | Anurag Bhgsain | https://unsplash.com/photos/a-view-of-a-mountain-range-at-sunset-eJdiDYIzq9M |
