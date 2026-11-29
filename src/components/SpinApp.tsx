@@ -47,6 +47,15 @@ const store = {
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
+/** The fake video feed in the phone mock: what everyone else is scrolling past. Photo credits in CREDITS.md. */
+const CLIPS = [
+  { img: "car-street", who: "@dreamgarage", text: "one day…", likes: "48.2K", talk: "912" },
+  { img: "jet", who: "@jetlagged", text: "monday commute, apparently", likes: "103K", talk: "2,140" },
+  { img: "yacht", who: "@outatsea", text: "must be nice", likes: "76.5K", talk: "1,308" },
+  { img: "car-orange", who: "@orange.crush", text: "manifesting", likes: "211K", talk: "5,077" },
+  { img: "pool", who: "@poolside.pov", text: "still scrolling?", likes: "64.9K", talk: "803" },
+];
+
 interface Props { names: string[]; demo: boolean; testSpins: boolean; holiday?: "xmas" | null; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
 
 export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
@@ -502,9 +511,8 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     const leave = () => { if (cur) rest(cur); cur = null; };
     document.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
-    const phone = document.querySelector(".phone");
-    const io = new IntersectionObserver(([en]) => en.target.classList.toggle("inview", en.isIntersecting), { threshold: 0.35 });
-    if (phone) io.observe(phone);
+    const io = new IntersectionObserver((ens) => ens.forEach((en) => en.target.classList.toggle("inview", en.isIntersecting)), { threshold: 0.3 });
+    document.querySelectorAll(".phone, .fcard, .card[data-tilt]").forEach((el) => io.observe(el));
     return () => { document.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave); io.disconnect(); };
   }, []);
 
@@ -520,7 +528,6 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     ? <>Your <b>free spin</b> comes back tomorrow. Extra spins are $1.</>
     : <>You get <b>1 free spin every day</b>. Extra spins are $1.</>;
   const initial = (me?.email ?? "?").trim().charAt(0).toUpperCase() || "?";
-  const feed = (idea ? names.filter((n) => n !== idea.name) : names).slice(0, 9);
 
   return (
     <>
@@ -704,11 +711,25 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
           <div className="bhead"><h2>Post your spin</h2></div>
           <div className="share">
             <div className="phonewrap">
-              <div className="phone" data-tilt="16" role="img" aria-label={`Preview of your clip: what am I doing today? ${idea ? idea.name : "Your next move"}`}>
-                <div className="q">what am I doing today?</div>
-                <div className="feed" aria-hidden="true"><div className="track">{[...feed, ...feed].map((g, i) => <div key={i}>{g}</div>)}</div></div>
-                <div className="res">{idea ? idea.name : "Your next move"}</div>
-                <div className="wm">spinday</div>
+              <div className="phone" data-tilt="16" role="img" aria-label={`A phone scrolling past short videos and stopping on your clip: what am I doing today? ${idea ? idea.name : "Your next move"}`}>
+                <div className="reelv" aria-hidden="true">
+                  {[...CLIPS, null, CLIPS[0]].map((c, i) => c ? (
+                    <div className="clipv" key={i} style={{ backgroundImage: `url(/feed/${c.img}.webp)` }}>
+                      <div className="rail">
+                        <span><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z" /></svg>{c.likes}</span>
+                        <span><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H9.5L5 19.5v-3.5H4z" /></svg>{c.talk}</span>
+                        <span><svg viewBox="0 0 24 24"><path d="M13 5l7 6.500-7 6.500v-4c-4.500 0-7.200 1.300-9 4 .4-5 3.200-8.500 9-9z" /></svg></span>
+                      </div>
+                      <div className="cap"><b>{c.who}</b>{c.text}</div>
+                    </div>
+                  ) : (
+                    <div className="clipv mine" key={i}>
+                      <div className="q">what am I doing today?</div>
+                      <div className="res">{idea ? idea.name : "Your next move"}</div>
+                      <div className="wm">spinday</div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
             <div className="sharecopy">

@@ -11,3 +11,17 @@
 - Notes: no people or logos in the frame. The original has a small photographer watermark in the bottom corner, which falls outside the crop we use.
 
 To switch the theme off, see `HOLIDAY` in `src/lib/config.ts`.
+
+## Video feed in the phone mock ("Post your spin")
+
+All from Unsplash under the Unsplash License (https://unsplash.com/license): free for commercial use, no permission needed, attribution not required. Downloaded 2026-11-29, cropped to 9:16 and compressed. No people, and no readable brand badges at the size shown.
+
+| File (`public/feed/`) | Photographer | Source |
+| :-- | :-- | :-- |
+| `car-street.webp` | John Matychuk | https://unsplash.com/photos/orange-sports-car-on-brick-street-FgTcokJpm9w |
+| `car-orange.webp` | Yuriy Bogdanov | https://unsplash.com/photos/orange-sports-car-dnRfgaxfHj0 |
+| `jet.webp` | Chris Leipelt | https://unsplash.com/photos/private-jet-on-tarmac-at-sunset-6w_dYdazo20 |
+| `yacht.webp` | nikldn | https://unsplash.com/photos/aerial-photography-of-white-yacht-on-calm-waters-t-6GW8T6Jsc |
+| `pool.webp` | big.tiny.belly | https://unsplash.com/photos/infinity-pool-overlooking-blue-bay-XtnNrQYC7ts |
+
+The feed layout is our own generic design and does not use any app's logo or branding. Handles and counts in it are made up.
