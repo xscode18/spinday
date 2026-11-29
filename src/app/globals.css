@@ -519,3 +519,156 @@ body::after{content:"";position:fixed;inset:0;z-index:7;pointer-events:none;opac
 .festive span{color:#DCE6FF}
 .spinning .festive{opacity:.2;transition:opacity .5s ease}
 @media (prefers-reduced-motion:reduce){.backdrop.xmas::before{animation:none}}
+
+/* ---------- round 4: every section has depth. Cards lean to the cursor, sections swing in on scroll, the phone plays. ---------- */
+section.block{position:relative;overflow:clip}
+section.block>.in{perspective:1300px;position:relative}
+section.block::before{content:"";position:absolute;z-index:0;pointer-events:none;width:min(620px,90vw);aspect-ratio:1;right:-12%;top:-10%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 13%,transparent),transparent)}
+section.block:nth-of-type(even)::before{right:auto;left:-14%;top:20%}
+.fresh,.share{perspective:1300px}
+
+/* lean toward the cursor (script sets --trx/--try/--tmx/--tmy on [data-tilt]) */
+[data-tilt]{position:relative;transform:rotateX(var(--trx,0deg)) rotateY(var(--try,0deg));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+[data-tilt].tilting{transition:transform .12s linear,box-shadow .4s}
+[data-tilt]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(240px circle at var(--tmx,50%) var(--tmy,50%),rgba(255,255,255,.34),transparent 62%)}
+[data-tilt].tilting::after{opacity:1}
+.fcard.tilting,.card.tilting{box-shadow:0 30px 60px -34px rgba(20,30,90,.5)}
+.fcard>*{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.fcard.tilting .big{transform:translateZ(46px)}
+.fcard.tilting h3{transform:translateZ(28px)}
+.fcard.tilting p{transform:translateZ(14px)}
+.later.tilting strong{transform:translateZ(26px)}
+.later strong{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+
+/* the phone: bigger, plays a feed of ideas, comes toward you on hover */
+.phonewrap{transform:rotateY(-14deg) rotateX(5deg);transform-style:preserve-3d;flex:none}
+.phone{width:232px;animation:none;gap:10px;justify-content:flex-start;padding:26px 14px 16px;
+  transform:translateZ(0) rotateX(var(--trx,0deg)) rotateY(var(--try,0deg));
+  transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .5s;box-shadow:inset 0 1px 0 var(--glint),30px 40px 70px -30px rgba(20,20,60,.5)}
+.phone.tilting{transform:translateZ(90px) rotateY(calc(14deg + var(--try,0deg))) rotateX(calc(-5deg + var(--trx,0deg))) scale(1.06);
+  transition:transform .18s linear,box-shadow .5s;box-shadow:inset 0 1px 0 var(--glint),0 50px 90px -30px rgba(36,80,230,.55)}
+.phone::before{content:"";position:absolute;top:8px;left:50%;width:54px;height:6px;margin-left:-27px;border-radius:9px;background:var(--line2)}
+.phone .feed{flex:1;min-height:0;width:100%;overflow:hidden;
+  -webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.phone .track{display:flex;flex-direction:column;gap:12px;font:600 13px/1.25 var(--display);letter-spacing:-.02em;color:var(--line2);
+  animation:feed 14s linear infinite;animation-play-state:paused}
+.phone.tilting .track{animation-play-state:running;animation-duration:7s;color:var(--dim)}
+@media (hover:none){.phone.inview .track{animation-play-state:running;animation-duration:9s}}
+@keyframes feed{to{transform:translateY(calc(-50% - 6px))}}
+.phone .res{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.phone.tilting .res{transform:translateZ(40px) scale(1.05)}
+.phone .q,.phone .wm{flex:none}
+
+/* swing in with scroll. Individual transform properties, so the cursor lean above still works on top. */
+@keyframes reveal{from{opacity:0;translate:0 44px;rotate:x 22deg;scale:.94}to{opacity:1;translate:0 0;rotate:x 0deg;scale:1}}
+@keyframes swingl{from{opacity:0;translate:-46px 30px;rotate:y 34deg;scale:.92}to{opacity:1;translate:0 0;rotate:y 0deg;scale:1}}
+@keyframes swingr{from{opacity:0;translate:46px 30px;rotate:y -34deg;scale:.92}to{opacity:1;translate:0 0;rotate:y 0deg;scale:1}}
+@keyframes headin{from{opacity:0;translate:-36px 0;letter-spacing:.02em}to{opacity:1;translate:0 0}}
+@keyframes tagin{from{opacity:0;translate:36px 0}to{opacity:1;translate:0 0}}
+@keyframes phoneturn{0%{opacity:0;transform:rotateY(-52deg) rotateX(16deg) translateY(70px) scale(.86)}
+  40%{opacity:1;transform:rotateY(-14deg) rotateX(5deg)}100%{opacity:1;transform:rotateY(12deg) rotateX(-4deg)}}
+@keyframes drift{from{translate:0 -90px}to{translate:0 150px}}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+  .bhead{animation:none}
+  .bhead h2{animation:headin linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+  .bhead .tag{animation:tagin linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+  .fcard:nth-child(odd){animation-name:swingl}
+  .fcard:nth-child(even){animation-name:reveal}
+  .fcard:nth-child(3){animation-name:swingr}
+  .fcard,.card,.lockbar,.sharecopy,.step{animation-range:entry 0% entry 80%}
+  .sharecopy{animation-name:swingr}
+  .phonewrap{animation:phoneturn linear both;animation-timeline:view();animation-range:entry 0% exit 60%}
+  section.block::before{animation:drift linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+}}
+@media (prefers-reduced-motion:reduce){[data-tilt]{transform:none;transition:none}[data-tilt]::after{display:none}.phone .track{animation:none}.phone{transform:none}}
+
+/* ---------- round 5: the phone is a fake video feed that flicks on its own once you scroll to it; cards wake up on scroll too ---------- */
+.phone{padding:0;overflow:hidden;background:#0B0E1B;border-color:#111;gap:0;width:244px}
+.phone::before{z-index:3;background:rgba(255,255,255,.55);width:60px;margin-left:-30px}
+.phone.inview{transform:translateZ(70px) rotateY(calc(10deg + var(--try,0deg))) rotateX(calc(-3deg + var(--trx,0deg))) scale(1.05);
+  box-shadow:inset 0 1px 0 var(--glint),0 50px 90px -30px rgba(36,80,230,.55)}
+.phone.inview.tilting{transform:translateZ(110px) rotateY(calc(14deg + var(--try,0deg))) rotateX(calc(-5deg + var(--trx,0deg))) scale(1.09)}
+.reelv{position:absolute;inset:0;height:700%;display:flex;flex-direction:column;will-change:transform;
+  animation:flick 9.6s infinite both;animation-play-state:paused}
+.phone.inview .reelv{animation-play-state:running}
+.clipv{position:relative;flex:1 1 0;min-height:0;background:#111 50% 50%/cover no-repeat;color:#fff;text-align:left;overflow:hidden}
+.clipv::before{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.clipv .cap{position:absolute;left:12px;right:54px;bottom:16px;font:400 11.5px/1.3 var(--body)}
+.clipv .cap b{display:block;font-weight:600;font-size:12px;margin-bottom:1px}
+.clipv .rail{position:absolute;right:9px;bottom:18px;display:flex;flex-direction:column;gap:11px;align-items:center;font:500 9px var(--body)}
+.clipv .rail span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.clipv .rail svg{width:25px;height:25px;fill:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.phone.inview .clipv .rail span:first-child svg{animation:like 1.6s infinite}
+.clipv.mine{background:var(--surface);color:var(--fg);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:44px 16px 20px}
+.clipv.mine::before{display:none}
+.clipv.mine .res{font-size:27px}
+.phone.inview .clipv.mine .res{animation:land 9.6s infinite both}
+/* hold, then a hard flick with overshoot. 7 panels: 5 clips, your spin, and a copy of the first to loop. */
+@keyframes flick{
+  0%,9%{transform:translateY(0)}
+  14%,23%{transform:translateY(-14.2857%)}
+  28%,37%{transform:translateY(-28.5714%)}
+  42%,51%{transform:translateY(-42.8571%)}
+  56%,65%{transform:translateY(-57.1429%)}
+  70%,95%{transform:translateY(-71.4286%)}
+  100%{transform:translateY(-85.7143%)}}
+.reelv{animation-timing-function:cubic-bezier(.65,-.35,.25,1.4)}
+@keyframes like{0%,60%,100%{transform:scale(1);fill:#fff}70%{transform:scale(1.45);fill:#FF4D6D}85%{transform:scale(1);fill:#FF4D6D}}
+@keyframes land{0%,70%{transform:scale(.6);opacity:0}75%{transform:scale(1.18);opacity:1}79%,95%{transform:scale(1);opacity:1}100%{opacity:1}}
+
+/* cards wake up when you reach them: a light sweep, the icon pops out and bobs */
+.fcard::before,.card[data-tilt]::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%) 0 0/300% 100% no-repeat}
+.fcard.inview::before,.card[data-tilt].inview::before{animation:sweep 1.3s .35s ease-out both}
+.fcard:nth-child(2).inview::before{animation-delay:.6s}.fcard:nth-child(3).inview::before{animation-delay:.85s}
+@keyframes sweep{0%{opacity:1;background-position:120% 0}100%{opacity:0;background-position:-60% 0}}
+.fcard.inview .big{animation:pop .9s .3s cubic-bezier(.2,1.6,.3,1) both,bob 3.2s 1.2s ease-in-out infinite}
+.fcard:nth-child(2).inview .big{animation-delay:.55s,1.45s}.fcard:nth-child(3).inview .big{animation-delay:.8s,1.7s}
+.fcard.tilting .big{animation:none}
+@keyframes pop{0%{transform:scale(.3) rotate(-140deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(6deg)}}
+/* bigger swings on scroll */
+@keyframes reveal{from{opacity:0;translate:0 80px;rotate:x 38deg;scale:.86}to{opacity:1;translate:0 0;rotate:x 0deg;scale:1}}
+@keyframes swingl{from{opacity:0;translate:-110px 50px;rotate:y 62deg;scale:.82}to{opacity:1;translate:0 0;rotate:y 0deg;scale:1}}
+@keyframes swingr{from{opacity:0;translate:110px 50px;rotate:y -62deg;scale:.82}to{opacity:1;translate:0 0;rotate:y 0deg;scale:1}}
+@keyframes headin{from{opacity:0;translate:-90px 0;scale:.9}to{opacity:1;translate:0 0;scale:1}}
+@media (prefers-reduced-motion:reduce){.reelv{animation:none;transform:translateY(-71.4286%)}.clipv.mine .res,.fcard .big,.fcard::before{animation:none}}
+
+/* ---------- round 6: the winter look runs through the whole home page (only while the holiday theme is on: main.wx / footer.wx) ---------- */
+:root{--serif:var(--font-serif),"Iowan Old Style","Palatino Linotype",Georgia,serif}
+:root:has(main.wx){--bg:#F3F6FA;--raise:#E9EFF7;--line:#DBE3EE;--line2:#C6D1E0;--accent-soft:#E3EBFB}
+@media (prefers-color-scheme:dark){:root:has(main.wx):not([data-theme="light"]){--bg:#0A1020;--surface:#111A2E;--raise:#17223A;--line:#23314E;--line2:#34456A;--accent-soft:#182647}}
+/* serif accents */
+.wx .headline mark,.wx .festive{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.01em}
+.wx .headline mark{font-size:1.06em}
+.wx .festive{font-size:15px}
+.wx .bhead h2{font-family:var(--serif);font-weight:500;letter-spacing:-.02em}
+.wx .fcard h3,.wx .card h3{font-family:var(--serif);font-weight:500;font-size:1.2em;letter-spacing:-.01em}
+/* a snowflake sits on each section's top line */
+main.wx section.block::after{content:"❄";position:absolute;top:0;left:50%;translate:-50% -50%;z-index:2;padding:0 14px;background:var(--bg);color:var(--line2);font-size:15px;line-height:1}
+/* a far ridge of peaks along the bottom of the light sections */
+main.wx #plan,main.wx #share{background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1340 220' preserveAspectRatio='none'%3E%3Cpath fill='%23b9c8de' fill-opacity='.28' d='M0 220V150l90-60 70 44 110-104 96 82 84-50 120 96 90-70 76 40 130-118 104 96 80-44 110 74 96-58 84 62v130z'/%3E%3Cpath fill='%23b9c8de' fill-opacity='.22' d='M0 220v-40l160-70 120 56 140-90 150 84 130-60 170 76 150-96 140 70 130-44 150 60v54z'/%3E%3C/svg%3E") 50% 100%/max(100%,900px) 200px no-repeat}
+/* the chalet at dusk behind "Fresh every 7 days" */
+main.wx #fresh{color:#fff;border-top-color:transparent;background:
+  linear-gradient(180deg,rgba(8,14,32,.62),rgba(8,14,32,.34) 45%,rgba(8,14,32,.7)),#0E1830 url(/holiday/chalet.webp) 50% 50%/cover no-repeat}
+main.wx #fresh::before{inset:-200px 0 0;width:auto;aspect-ratio:auto;left:0;right:0;top:0;opacity:.8;animation:snow 14s linear infinite;
+  background:radial-gradient(1.6px 1.6px at 20px 30px,#fff 55%,transparent),radial-gradient(1.2px 1.2px at 110px 140px,#fff 55%,transparent),radial-gradient(2.2px 2.2px at 170px 70px,rgba(255,255,255,.8) 55%,transparent),radial-gradient(1.2px 1.2px at 60px 180px,#fff 55%,transparent);background-size:200px 200px}
+main.wx #fresh::after{background:#0E1830;color:rgba(255,255,255,.7);border-radius:99px;padding:6px 14px}
+main.wx #fresh .tag{background:rgba(255,255,255,.16);color:#fff}
+main.wx #fresh .fcard{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 24px 50px -30px rgba(0,0,0,.6)}
+@media (hover:hover){main.wx #fresh .fcard{-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}}
+@media (hover:none){main.wx #fresh .fcard{background:rgba(14,24,48,.62)}}
+main.wx #fresh .fcard p{color:rgba(255,255,255,.84)}
+main.wx #fresh .fcard .big{background:rgba(255,255,255,.2);color:#fff}
+/* the footer is the night sky over the peaks */
+footer.wx{position:relative;border-top:0;color:rgba(255,255,255,.78);padding-top:320px;background:linear-gradient(180deg,var(--bg) 0,#0A1020 300px)}
+footer.wx::before{content:"";position:absolute;inset:0 0 auto;height:380px;background:url(/holiday/peaks.webp) 50% 58%/cover no-repeat;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26%,#000 62%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 26%,#000 62%,transparent 100%)}
+footer.wx>.in{position:relative}
+footer.wx nav a{color:rgba(255,255,255,.86)}
+footer.wx nav a:hover,footer.wx a{color:#fff}
+footer.wx .fine{color:rgba(255,255,255,.6)}
+@media (prefers-reduced-motion:reduce){main.wx #fresh::before{animation:none}}

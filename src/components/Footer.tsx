@@ -3,7 +3,7 @@ import { BUSINESS_LOCATION, BUSINESS_NAME, CONTACT_EMAIL } from "@/lib/site";
 
 export default function Footer({ note, credit }: { note?: string; credit?: React.ReactNode }) {
   return (
-    <footer>
+    <footer className={credit ? "wx" : undefined}>
       <div className="in">
         <nav aria-label="Footer">
           <Link href="/">Spin</Link>

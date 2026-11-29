@@ -47,6 +47,15 @@ const store = {
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
+/** The fake video feed in the phone mock: what everyone else is scrolling past. Photo credits in CREDITS.md. */
+const CLIPS = [
+  { img: "car-street", who: "@dreamgarage", text: "one day…", likes: "48.2K", talk: "912" },
+  { img: "chalet", who: "@chalet.life", text: "snowed in. shame.", likes: "103K", talk: "2,140" },
+  { img: "car-snow", who: "@snowdrift", text: "winter tyres, allegedly", likes: "211K", talk: "5,077" },
+  { img: "jet", who: "@jetlagged", text: "monday commute, apparently", likes: "76.5K", talk: "1,308" },
+  { img: "fire", who: "@fireside.pov", text: "still scrolling?", likes: "64.9K", talk: "803" },
+];
+
 interface Props { names: string[]; demo: boolean; testSpins: boolean; holiday?: "xmas" | null; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
 
 export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
@@ -265,11 +274,28 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     document.documentElement.classList.add("spinning");
     tap();
     whoosh();
+    // If the spin doesn't go through, turn the reel back to what it showed before.
+    const restore = () => { void flipTo(idea ? idea.name : "Your next move", ghost(idea ? idea.name : ""), reduce.current ? 0 : 220, idea ? "landed" : "idle").catch(() => {}); };
     try {
-    const res = await fetch("/api/spin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(filters) });
-    const j = await res.json().catch(() => ({}));
+    // The words start turning on the tap itself; the answer from the server is picked up while they spin.
+    type Reply = { res: Response; j: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    let reply: Reply | null = null, failed = false;
+    const req: Promise<Reply> = fetch("/api/spin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(filters) })
+      .then(async (res) => ({ res, j: await res.json().catch(() => ({})) }));
+    req.then((v) => { reply = v; }, () => { failed = true; });
+    let lead = ghost("");
+    if (!reduce.current) {
+      while (!reply && !failed) {
+        const next = ghost(lead);
+        tick(0);
+        await flipTo(lead, next, 45);
+        lead = next;
+      }
+    }
+    const { res, j } = await req;
     if (!res.ok) {
       stop();
+      restore();
       if (j.wallet) setMe((m) => (m ? { ...m, wallet: j.wallet } : m));
       if (j.error === "nospins") { setNetworkUsed(false); setModal("pay"); }
       else if (j.error === "network") { setNetworkUsed(true); setModal("pay"); }
@@ -288,6 +314,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
         seq.push(t);
       }
       seq.push(pick.name);
+      if (lead !== pick.name) seq[0] = lead;
       for (let k = 0; k < 34; k++) {
         const p = k / 34, ms = Math.round(45 + Math.pow(p, 3) * 330);
         if (k === 26) stageFx.energy = 0.35;
@@ -303,11 +330,13 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     showIdea(pick);
     setLandKey((k) => k + 1);
     celebrate();
+    if (j.cycled) toast("You've now landed on every idea that fits these filters, so they're coming round again. New ideas are added every 7 days.");
     } catch {
       stop();
+      restore();
       toast("Couldn't reach SpinDay. Your spin wasn't used. Check your connection and try again.");
     }
-  }, [spinning, me, filters, names, flipTo, celebrate, toast, showIdea, ghost]);
+  }, [spinning, me, idea, filters, names, flipTo, celebrate, toast, showIdea, ghost]);
 
   const afterSignIn = useCallback(async () => {
     const data = await loadMe();
@@ -480,6 +509,33 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  /* Cards marked data-tilt lean toward the cursor; the phone mock plays its feed while it is on screen. */
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cur: HTMLElement | null = null;
+    const rest = (el: HTMLElement) => { el.style.setProperty("--trx", "0deg"); el.style.setProperty("--try", "0deg"); el.classList.remove("tilting"); };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const el = (e.target as Element | null)?.closest?.<HTMLElement>("[data-tilt]") ?? null;
+      if (cur && cur !== el) rest(cur);
+      cur = el;
+      if (!el) return;
+      const r = el.getBoundingClientRect(), max = Number(el.dataset.tilt) || 8;
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      el.classList.add("tilting");
+      el.style.setProperty("--tmx", `${(x * 100).toFixed(1)}%`);
+      el.style.setProperty("--tmy", `${(y * 100).toFixed(1)}%`);
+      el.style.setProperty("--try", `${((x - 0.5) * max).toFixed(2)}deg`);
+      el.style.setProperty("--trx", `${((0.5 - y) * max * 0.8).toFixed(2)}deg`);
+    };
+    const leave = () => { if (cur) rest(cur); cur = null; };
+    document.addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", leave);
+    const io = new IntersectionObserver((ens) => ens.forEach((en) => en.target.classList.toggle("inview", en.isIntersecting)), { threshold: 0.3 });
+    document.querySelectorAll(".phone, .fcard, .card[data-tilt]").forEach((el) => io.observe(el));
+    return () => { document.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave); io.disconnect(); };
+  }, []);
+
   /* ---------- view ---------- */
   const w = me?.wallet;
   const signedIn = !!me?.signedIn;
@@ -492,7 +548,6 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     ? <>Your <b>free spin</b> comes back tomorrow. Extra spins are $1.</>
     : <>You get <b>1 free spin every day</b>. Extra spins are $1.</>;
   const initial = (me?.email ?? "?").trim().charAt(0).toUpperCase() || "?";
-  const ghosts = idea ? names.filter((n) => n !== idea.name).slice(0, 2) : names.slice(0, 2);
 
   return (
     <>
@@ -541,7 +596,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
       </header>
       <div className="ticker" aria-hidden="true"><div>{"ONE FREE SPIN EVERY DAY   ·   NEW IDEAS EVERY SEVEN DAYS   ·   NO COURSES   ·   NO GURUS   ·   SPIN   ·   ACT   ·   REPEAT   ·   ".repeat(2)}</div></div>
 
-      <main id="main">
+      <main id="main" className={holiday === "xmas" ? "wx" : undefined}>
         <div className={`in hero${holiday ? ` ${holiday}` : ""}`} id="top">
           {holiday === "xmas" && <p className="festive"><span aria-hidden="true">❄</span> Merry Christmas from SpinDay</p>}
           <h1 className="headline">Stop scrolling. <mark>Spin</mark> for today&apos;s money move.</h1>
@@ -568,7 +623,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
                   ))}
                 </div>
                 {idea.later && (
-                  <div className="later">
+                  <div className="later" data-tilt="5">
                     <small>Where this can go</small>
                     <strong>{idea.later}<span> a month</span></strong>
                     <p>Some people who stick with this for {idea.laterWhen} get here. Most earn less, and nothing is guaranteed.</p>
@@ -600,7 +655,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
           )}
           <div className="progress" aria-hidden="true"><i style={{ width: `${stepKeys.length ? (doneCount / stepKeys.length) * 100 : 0}%` }} /></div>
           {!idea && (
-            <div className="card"><h3>Spin first</h3><p style={{ margin: 0 }}>Your step-by-step plan shows up here, with the exact sites to use and what to say.</p></div>
+            <div className="card" data-tilt="4"><h3>Spin first</h3><p style={{ margin: 0 }}>Your step-by-step plan shows up here, with the exact sites to use and what to say.</p></div>
           )}
           {idea?.plan.kind === "full" && (
             <>
@@ -666,20 +721,36 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
         <section className="block" id="fresh"><div className="in">
           <div className="bhead"><h2>Fresh every 7 days</h2><span className="tag">{nextDrop}</span></div>
           <div className="fresh">
-            <div className="fcard"><span className="big">+</span><h3>New ideas added</h3><p>Every 7 days we add new money moves that have a better chance of working right now.</p></div>
-            <div className="fcard"><span className="big">−</span><h3>Outdated ones removed</h3><p>Ideas that stop working, like a dead app or a played-out trend, get pulled from the spin.</p></div>
-            <div className="fcard"><span className="big">↻</span><h3>Plans kept current</h3><p>Steps, links and prices get updated so the plan you land on still works this week.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">+</span><h3>New ideas added</h3><p>Every 7 days we add new money moves that have a better chance of working right now.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">−</span><h3>Outdated ones removed</h3><p>Ideas that stop working, like a dead app or a played-out trend, get pulled from the spin.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">↻</span><h3>Plans kept current</h3><p>Steps, links and prices get updated so the plan you land on still works this week.</p></div>
           </div>
         </div></section>
 
         <section className="block" id="share"><div className="in">
           <div className="bhead"><h2>Post your spin</h2></div>
           <div className="share">
-            <div className="phone" role="img" aria-label={`Preview of your clip: what am I doing today? ${idea ? idea.name : "Your next move"}`}>
-              <div className="q">what am I doing today?</div>
-              <div className="ghosts" aria-hidden="true">{ghosts.map((g) => <div key={g}>{g}</div>)}</div>
-              <div className="res">{idea ? idea.name : "Your next move"}</div>
-              <div className="wm">spinday</div>
+            <div className="phonewrap">
+              <div className="phone" data-tilt="16" role="img" aria-label={`A phone scrolling past short videos and stopping on your clip: what am I doing today? ${idea ? idea.name : "Your next move"}`}>
+                <div className="reelv" aria-hidden="true">
+                  {[...CLIPS, null, CLIPS[0]].map((c, i) => c ? (
+                    <div className="clipv" key={i} style={{ backgroundImage: `url(/feed/${c.img}.webp)` }}>
+                      <div className="rail">
+                        <span><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z" /></svg>{c.likes}</span>
+                        <span><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H9.5L5 19.5v-3.5H4z" /></svg>{c.talk}</span>
+                        <span><svg viewBox="0 0 24 24"><path d="M13 5l7 6.500-7 6.500v-4c-4.500 0-7.200 1.300-9 4 .4-5 3.200-8.500 9-9z" /></svg></span>
+                      </div>
+                      <div className="cap"><b>{c.who}</b>{c.text}</div>
+                    </div>
+                  ) : (
+                    <div className="clipv mine" key={i}>
+                      <div className="q">what am I doing today?</div>
+                      <div className="res">{idea ? idea.name : "Your next move"}</div>
+                      <div className="wm">spinday</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
             <div className="sharecopy">
               <p><b>One tap makes a 9:16 clip</b> of the words flying past and landing on yours, ready for TikTok, Reels or Shorts.</p>
@@ -688,7 +759,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
           </div>
         </div></section>
       </main>
-      <Footer credit={holiday === "xmas" ? <>Background photo of St. Moritz by <a href="https://unsplash.com/@muolor" rel="noopener">Renato Muolo</a> on <a href="https://unsplash.com/photos/_6QrtnCWW2I" rel="noopener">Unsplash</a>.</> : undefined} />
+      <Footer credit={holiday === "xmas" ? <>Photos by Renato Muolo, Teo Leguay, Anurag Bhgsain and others on <a href="https://unsplash.com" rel="noopener">Unsplash</a>.</> : undefined} />
 
       {ask !== null && (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="askt">
