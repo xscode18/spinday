@@ -29,12 +29,24 @@ export function matching(f: Filters): Idea[] {
   );
 }
 
-export function pick(f: Filters, avoid?: string | null): Idea | null {
+function random<T>(list: T[]): T {
+  return list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length];
+}
+
+/**
+ * Picks an idea this person hasn't landed on yet. `seen` is their history, oldest first.
+ * Once they have seen every idea that fits the filters, the ideas come round again starting with the
+ * ones they saw longest ago (`cycled` is true so the page can say so), never the one they just had.
+ */
+export function pick(f: Filters, seen: string[] = []): { idea: Idea; cycled: boolean } | null {
   const pool = matching(f);
   if (!pool.length) return null;
-  const fresh = pool.length > 1 && avoid ? pool.filter((i) => i.id !== avoid) : pool;
-  const bytes = crypto.getRandomValues(new Uint32Array(1));
-  return fresh[bytes[0] % fresh.length];
+  const lastAt = new Map<string, number>();
+  seen.forEach((id, i) => lastAt.set(id, i));
+  const fresh = pool.filter((i) => !lastAt.has(i.id));
+  if (fresh.length) return { idea: random(fresh), cycled: false };
+  const oldestFirst = [...pool].sort((a, b) => lastAt.get(a.id)! - lastAt.get(b.id)!);
+  return { idea: random(oldestFirst.slice(0, Math.max(1, Math.ceil(pool.length / 3)))), cycled: true };
 }
 
 export type PlanPayload =

@@ -330,6 +330,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     showIdea(pick);
     setLandKey((k) => k + 1);
     celebrate();
+    if (j.cycled) toast("You've now landed on every idea that fits these filters, so they're coming round again. New ideas are added every 7 days.");
     } catch {
       stop();
       restore();

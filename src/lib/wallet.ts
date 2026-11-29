@@ -34,7 +34,7 @@ const YEAR = 60 * 60 * 24 * 365;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 // ---------- Demo backend (before Supabase is connected): kept in server memory ----------
-type DemoRow = { free_spin_date: string | null; credits: number; days: string[]; last?: { idea: string; at: string } };
+type DemoRow = { free_spin_date: string | null; credits: number; days: string[]; last?: { idea: string; at: string }; seen?: string[] };
 type DemoState = { wallets: Map<string, DemoRow>; purchases: Set<string>; ips: Map<string, number>; subs: Map<string, Sub> };
 const g = globalThis as unknown as { __spinDemo3?: DemoState };
 const demo = (g.__spinDemo3 ??= { wallets: new Map(), purchases: new Set(), ips: new Map(), subs: new Map() });
@@ -144,6 +144,18 @@ export async function history(owner: string): Promise<{ last: string | null; str
   return { last: rows[0]?.spin_day === t ? rows[0].idea_id : null, streak: streakFrom(rows.map((r) => r.spin_day)) };
 }
 
+/** Every idea this person has landed on, oldest first, so a spin never repeats one until they have seen them all. */
+export async function seenIdeas(owner: string): Promise<string[]> {
+  if (DEMO) return [...(demoRow(owner).seen ?? [])];
+  const { data } = await supabaseAdmin()
+    .from("spins")
+    .select("idea_id")
+    .eq("owner", owner)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  return (data ?? []).map((r) => r.idea_id as string).reverse();
+}
+
 /** Atomically spends today's free spin (guests: if their network still has one today), or one paid spin. */
 export async function spendSpin(v: Viewer, ideaId: string, filters: unknown): Promise<SpinResult> {
   const t = today();
@@ -151,7 +163,7 @@ export async function spendSpin(v: Viewer, ideaId: string, filters: unknown): Pr
   if (!v.guest && subActive(await getSub(v.owner))) {
     if (DEMO) {
       const r = demoRow(v.owner);
-      r.last = { idea: ideaId, at: t }; r.days.push(t);
+      r.last = { idea: ideaId, at: t }; r.days.push(t); (r.seen ??= []).push(ideaId);
     } else {
       const { error } = await supabaseAdmin().from("spins").insert({ owner: v.owner, idea_id: ideaId, paid: true, spin_day: t, filters });
       if (error) throw error;
@@ -172,7 +184,7 @@ export async function spendSpin(v: Viewer, ideaId: string, filters: unknown): Pr
       } else kind = "ip_limit";
     }
     if (kind !== "free" && r.credits > 0) { r.credits--; kind = "paid"; }
-    if (kind === "free" || kind === "paid") { r.last = { idea: ideaId, at: t }; r.days.push(t); }
+    if (kind === "free" || kind === "paid") { r.last = { idea: ideaId, at: t }; r.days.push(t); (r.seen ??= []).push(ideaId); }
     return { kind, wallet: { freeLeft: r.free_spin_date !== t, credits: r.credits, unlimited: false } };
   }
   const { data, error } = await supabaseAdmin().rpc("use_spin", {

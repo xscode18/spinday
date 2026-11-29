@@ -12,7 +12,7 @@ export default function Privacy() {
 
         <h2>If you spin without an account</h2>
         <ul>
-          <li>A random id saved in a cookie on your browser, so we know you&apos;ve used today&apos;s free spin and can keep your streak and paid spins.</li>
+          <li>A random id saved in a cookie on your browser, so we know you&apos;ve used today&apos;s free spin, can keep your streak and paid spins, and can avoid giving you an idea you&apos;ve already landed on.</li>
           <li>A scrambled (salted and hashed) version of your network address, used only to stop the free spin being claimed over and over from the same network. We don&apos;t store the address itself, and these records are deleted after a few days.</li>
           <li>Which ideas you landed on, when, and the filters you picked.</li>
         </ul>
