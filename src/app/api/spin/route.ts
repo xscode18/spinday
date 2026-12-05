@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { tooMany } from "@/lib/guard";
 import { NextResponse } from "next/server";
 import { forgetOldNetworks, getViewer, history, seenIdeas, spendSpin } from "@/lib/wallet";
 import { landed, parseFilters, pick } from "@/lib/spin";
@@ -11,6 +12,8 @@ const TEST_SEEN = "spinday_test_seen";
 // an account, to this browser's cookie AND its network), so reloading, clearing storage or a private
 // window doesn't give another one. The pick skips every idea this person has already landed on.
 export async function POST(req: Request) {
+  const slow = await tooMany("spin", 20);
+  if (slow) return slow;
   const viewer = (await getViewer(true))!;
   const filters = parseFilters(await req.json().catch(() => ({})));
   const before = await history(viewer.owner);

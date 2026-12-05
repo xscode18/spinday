@@ -300,6 +300,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
       if (j.error === "nospins") { setNetworkUsed(false); setModal("pay"); }
       else if (j.error === "network") { setNetworkUsed(true); setModal("pay"); }
       else if (j.error === "nomatch") toast("Nothing fits all those filters yet. Loosen one and spin again.");
+      else if (res.status === 429) toast("Too many tries. Your spin wasn't used. Wait a minute and try again.");
       else toast("Something went wrong. Your spin wasn't used. Try again.");
       return;
     }
@@ -398,6 +399,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
       setTimeout(() => document.getElementById("spin")?.click(), 500);
       return;
     }
+    if (r.status === 429) { toast("Too many tries. Wait a minute and try again."); return; }
     toast("Payments aren't switched on yet. Your free spin is back tomorrow.");
   };
 
@@ -418,6 +420,8 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
       toast("Test mode: unlimited spins for 30 days. Nothing was charged.");
       return;
     }
+    if (r.status === 429) { toast("Too many tries. Wait a minute and try again."); return; }
+    if (j.error === "already") { toast("You're already on the unlimited plan."); return; }
     toast("Payments aren't switched on yet.");
   };
 

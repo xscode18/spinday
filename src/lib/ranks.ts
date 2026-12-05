@@ -73,7 +73,8 @@ export async function setNickname(v: Viewer, raw: unknown): Promise<{ ok: true; 
 export function isAdmin(v: Viewer | null): boolean {
   if (!v || v.guest) return false;
   if (DEMO && !ADMIN_EMAILS.length) return true;
-  return !!v.email && ADMIN_EMAILS.includes(v.email.toLowerCase());
+  // The email must be proven (email link clicked, or Google), not just typed in.
+  return v.verified && !!v.email && ADMIN_EMAILS.includes(v.email.toLowerCase());
 }
 
 // ---------- your rank ----------

@@ -21,6 +21,16 @@ With no keys in `.env.local` the site runs in **preview mode**: sign-in and paym
 - Prices are set in code (`PACKS`, `PLAN` in `src/lib/config.ts`) and sent to Stripe at checkout, so no products need to be created in Stripe.
 - The free spin resets at midnight in `SPIN_RESET_TIMEZONE` (default Toronto time) for everyone.
 
+## Security
+
+- **Database**: every table has row-level security with no policies and no grants for the browser roles; only the server (service-role key, `server-only` modules) reads or writes. `supabase/migrations/0005_lockdown.sql` re-asserts this and prints a report.
+- **Requests**: `src/proxy.ts` rejects state-changing API calls that come from another site, answers 404 on the review page and `/api/admin/*` for anyone who isn't a verified `ADMIN_EMAILS` address, and refuses demo mode on the live deployment.
+- **Rate limits**: every route calls `tooMany` (`src/lib/guard.ts`): an in-memory counter plus a shared one in Postgres (`rate_hit`).
+- **Free spin**: counted per account, per guest cookie and per network (IPv6 by /64). An account's free spin also counts on its network, so signing out doesn't unlock a second one.
+- **Payments**: prices and spin counts are set on the server; credits come only from a signed Stripe webhook or a session Stripe confirms as paid, once per session. While `STRIPE_SECRET_KEY` is a test key, only `ADMIN_EMAILS` can check out (test cards would otherwise be free spins).
+- **Headers**: CSP, HSTS, no framing, nosniff, referrer and permissions policies in `next.config.ts`.
+- **Test sites**: `FREE_TEST_SPINS` is ignored on production; preview deployments must sit behind Vercel Authentication.
+
 ## Ranks and leaderboard
 
 `/leaderboard` has three tabs: **Videos uploaded** (default), **Spins** and **Streaks**.
