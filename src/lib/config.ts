@@ -12,10 +12,19 @@ export const RESET_TZ = process.env.SPIN_RESET_TIMEZONE ?? "America/Toronto";
 /**
  * Demo mode runs the whole site with fake sign-in and fake payments, kept in memory.
  * It turns on by itself when the Supabase keys are missing, so the site works before any accounts exist.
- * It is refused in production unless ALLOW_DEMO=1.
+ * On the live site it is refused unless ALLOW_DEMO=1: if a key ever goes missing there, proxy.ts answers
+ * every API call with "unavailable" instead of quietly switching to pretend sign-in (see DEMO_REFUSED).
  */
 export const DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY;
+export const DEMO_REFUSED = DEMO && process.env.VERCEL_ENV === "production" && process.env.ALLOW_DEMO !== "1";
 export const PAYMENTS_LIVE = !DEMO && !!STRIPE_SECRET_KEY;
+/**
+ * Stripe is still on its test (sandbox) key, where the card 4242 4242 4242 4242 "pays" for anything.
+ * While that is true only the people in ADMIN_EMAILS can check out, so nobody else can collect spins
+ * with a pretend card. It lifts by itself the moment the live key goes in. ALLOW_TEST_PAYMENTS=1 opens it to everyone.
+ */
+export const STRIPE_TEST_MODE = /^(sk|rk)_test_/.test(STRIPE_SECRET_KEY);
+export const TEST_PAYMENTS_OPEN = process.env.ALLOW_TEST_PAYMENTS === "1";
 
 export const PACKS = {
   "1": { spins: 1, cents: 100, label: "1 spin" },
@@ -37,7 +46,7 @@ export const GUEST_SPINS_PER_NETWORK = Math.max(1, Number(process.env.GUEST_SPIN
 /** Salt for hashing network addresses (falls back to the service key so nothing extra must be set). */
 export const IP_SALT = process.env.SPIN_IP_SALT || SUPABASE_SERVICE_ROLE_KEY || "spinday-demo";
 
-/** Emails (comma separated) allowed to approve proof videos at /admin. In preview mode, empty means everyone. */
+/** Emails (comma separated) allowed to approve proof videos (see ADMIN_PATH). In preview mode, empty means everyone. */
 export const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 
 /**

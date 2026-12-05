@@ -1,7 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { STRIPE_SECRET_KEY } from "@/lib/config";
-import { addCredits, saveSub } from "@/lib/wallet";
+import { addCredits, getSub, saveSub, subActive } from "@/lib/wallet";
 
 export const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY) : null;
 
@@ -24,6 +24,10 @@ export async function creditSession(session: Stripe.Checkout.Session) {
 export async function syncSubscription(sub: Stripe.Subscription) {
   const owner = sub.metadata?.owner;
   if (!owner) return;
+  // News about an old, ended plan must not overwrite a different plan that is still running.
+  const current = await getSub(owner);
+  const alive = ["active", "trialing", "past_due"].includes(sub.status);
+  if (!alive && current?.stripe_subscription && current.stripe_subscription !== sub.id && subActive(current)) return;
   const end = sub.items.data[0]?.current_period_end;
   await saveSub({
     owner,

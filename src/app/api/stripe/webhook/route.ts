@@ -22,7 +22,9 @@ export async function POST(req: Request) {
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted":
-      await syncSubscription(event.data.object as Stripe.Subscription);
+      // Ask Stripe for the plan's state right now instead of trusting the copy inside the message:
+      // messages can arrive late or out of order, and an old "active" must not undo a newer "cancelled".
+      await syncSubscription(await stripe.subscriptions.retrieve((event.data.object as Stripe.Subscription).id));
       break;
   }
   return NextResponse.json({ received: true });

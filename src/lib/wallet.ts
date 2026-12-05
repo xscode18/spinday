@@ -11,6 +11,8 @@ export interface Viewer {
   owner: string;
   guest: boolean;
   email: string | null;
+  /** The email was proven (clicked link or Google). Admin rights need this. */
+  verified: boolean;
 }
 export interface Wallet {
   freeLeft: boolean;
@@ -45,13 +47,17 @@ function demoRow(owner: string): DemoRow {
 }
 
 // ---------- identity ----------
-async function signedIn(): Promise<{ id: string; email: string | null } | null> {
+async function signedIn(): Promise<{ id: string; email: string | null; verified: boolean } | null> {
   if (DEMO) {
     const id = (await cookies()).get(DEMO_COOKIE)?.value;
-    return id ? { id, email: decodeURIComponent(id.split(":")[1] ?? "") || null } : null;
+    return id ? { id, email: decodeURIComponent(id.split(":")[1] ?? "") || null, verified: true } : null;
   }
   const { data } = await (await supabaseServer()).auth.getUser();
-  return data.user ? { id: data.user.id, email: data.user.email ?? null } : null;
+  const u = data.user;
+  // An account only counts with a real email behind it. "Anonymous" Supabase users (if that setting were
+  // ever switched on) could be made endlessly for endless free spins, so they are treated as not signed in.
+  if (!u || u.is_anonymous || !u.email) return null;
+  return { id: u.id, email: u.email, verified: !!(u.email_confirmed_at ?? u.confirmed_at) };
 }
 
 /**
@@ -60,7 +66,7 @@ async function signedIn(): Promise<{ id: string; email: string | null } | null> 
  */
 export async function getViewer(create = false): Promise<Viewer | null> {
   const user = await signedIn();
-  if (user) return { owner: `u:${user.id}`, guest: false, email: user.email };
+  if (user) return { owner: `u:${user.id}`, guest: false, email: user.email, verified: user.verified };
   const jar = await cookies();
   let id = jar.get(GUEST_COOKIE)?.value;
   if (!id || !UUID.test(id)) {
@@ -68,13 +74,30 @@ export async function getViewer(create = false): Promise<Viewer | null> {
     id = crypto.randomUUID();
     jar.set(GUEST_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: YEAR });
   }
-  return { owner: `g:${id}`, guest: true, email: null };
+  return { owner: `g:${id}`, guest: true, email: null, verified: false };
+}
+
+/**
+ * One home or phone connection. IPv4: the address. IPv6: the first half (/64), because a single
+ * connection owns the whole second half and could otherwise change address for a fresh free spin.
+ */
+export function networkOf(ip: string): string {
+  let a = ip.trim().toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
+  if (a.startsWith("::ffff:") && a.includes(".")) a = a.slice(7);
+  if (!a.includes(":")) return a;
+  const [head, tail = ""] = a.split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const full = a.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
 /** Salted hash of the visitor's network address, so it can be counted without being stored. */
 export async function networkHash(): Promise<string> {
   const h = await headers();
-  const ip = (h.get("x-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || "local").trim();
+  // On Vercel these headers are set by Vercel itself from the real connection; a visitor can't fake them.
+  const raw = h.get("x-vercel-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0] || "local";
+  const ip = networkOf(raw);
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${IP_SALT}|${ip}`));
   return Buffer.from(bytes).toString("base64url");
 }
@@ -156,7 +179,14 @@ export async function seenIdeas(owner: string): Promise<string[]> {
   return (data ?? []).map((r) => r.idea_id as string).reverse();
 }
 
-/** Atomically spends today's free spin (guests: if their network still has one today), or one paid spin. */
+/** Accounts aren't limited per network, but their free spin is still counted on it (see spendSpin). */
+const NO_LIMIT = 1_000_000;
+
+/**
+ * Atomically spends today's free spin (guests: if their network still has one today), or one paid spin.
+ * An account's free spin also counts on its network, so signing out afterwards doesn't unlock a
+ * second free spin as a "new" guest on the same Wi-Fi.
+ */
 export async function spendSpin(v: Viewer, ideaId: string, filters: unknown): Promise<SpinResult> {
   const t = today();
   // Monthly plan: record the spin and touch nothing else.
@@ -170,15 +200,16 @@ export async function spendSpin(v: Viewer, ideaId: string, filters: unknown): Pr
     }
     return { kind: "sub", wallet: await getWallet(v.owner) };
   }
-  const ip = v.guest ? await networkHash() : null;
+  const ip = await networkHash();
+  const ipLimit = v.guest ? GUEST_SPINS_PER_NETWORK : NO_LIMIT;
   if (DEMO) {
     const r = demoRow(v.owner);
     let kind: SpinKind = "none";
     if (r.free_spin_date !== t) {
       const key = `${t}|${ip}`;
-      const used = ip ? demo.ips.get(key) ?? 0 : 0;
-      if (!ip || used < GUEST_SPINS_PER_NETWORK) {
-        if (ip) demo.ips.set(key, used + 1);
+      const used = demo.ips.get(key) ?? 0;
+      if (used < ipLimit) {
+        demo.ips.set(key, used + 1);
         r.free_spin_date = t;
         kind = "free";
       } else kind = "ip_limit";
@@ -188,7 +219,7 @@ export async function spendSpin(v: Viewer, ideaId: string, filters: unknown): Pr
     return { kind, wallet: { freeLeft: r.free_spin_date !== t, credits: r.credits, unlimited: false } };
   }
   const { data, error } = await supabaseAdmin().rpc("use_spin", {
-    p_owner: v.owner, p_today: t, p_idea: ideaId, p_filters: filters, p_ip_hash: ip, p_ip_limit: GUEST_SPINS_PER_NETWORK,
+    p_owner: v.owner, p_today: t, p_idea: ideaId, p_filters: filters, p_ip_hash: ip, p_ip_limit: ipLimit,
   });
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;

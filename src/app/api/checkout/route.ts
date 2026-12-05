@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { CURRENCY, DEMO, PACKS, PAYMENTS_LIVE, PLAN, type PackId } from "@/lib/config";
-import { addCredits, getSub, getViewer, getWallet, saveSub } from "@/lib/wallet";
+import { tooMany } from "@/lib/guard";
+import { CURRENCY, DEMO, PACKS, PAYMENTS_LIVE, PLAN, STRIPE_TEST_MODE, TEST_PAYMENTS_OPEN, type PackId } from "@/lib/config";
+import { isAdmin } from "@/lib/ranks";
+import { addCredits, getSub, getViewer, getWallet, saveSub, subActive } from "@/lib/wallet";
 import { stripe } from "@/lib/stripe";
 
 
@@ -9,6 +11,8 @@ const FINAL_SALE = "All sales are final. Your spins are delivered right away, so
 const FINAL_SALE_PLAN = "Renews every month until you cancel (anytime, from your account menu). Payments are final: your plan starts right away, so you agree that any right to change your mind ends once it starts.";
 
 export async function POST(req: Request) {
+  const slow = await tooMany("checkout", 8);
+  if (slow) return slow;
   const viewer = (await getViewer(true))!;
   const { pack, plan } = (await req.json().catch(() => ({}))) as { pack?: string; plan?: string };
   const monthly = plan === "monthly";
@@ -16,6 +20,10 @@ export async function POST(req: Request) {
   if (!monthly && !p) return NextResponse.json({ error: "pack" }, { status: 400 });
   // The plan follows the account, so it needs an email (Google or email link).
   if (monthly && viewer.guest) return NextResponse.json({ error: "signin" }, { status: 401 });
+  // Stripe still on its test key: a pretend card would "pay", so only the site's approvers may check out.
+  if (PAYMENTS_LIVE && STRIPE_TEST_MODE && !TEST_PAYMENTS_OPEN && !isAdmin(viewer)) {
+    return NextResponse.json({ error: "payments_off" }, { status: 503 });
+  }
 
   // Before Stripe is set up: hand it out for free so the flow can be tested.
   if (!PAYMENTS_LIVE || !stripe) {
@@ -33,6 +41,8 @@ export async function POST(req: Request) {
   const origin = new URL(req.url).origin;
   if (monthly) {
     const existing = await getSub(viewer.owner);
+    // Already on the plan: don't start (and bill) a second one.
+    if (subActive(existing)) return NextResponse.json({ error: "already" }, { status: 409 });
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       client_reference_id: viewer.owner,
