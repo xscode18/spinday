@@ -16,7 +16,7 @@ interface Profile { signedIn: boolean; nickname?: string | null; admin?: boolean
 interface Props { demo: boolean; ideas: { id: string; name: string }[]; supabaseUrl: string; supabaseAnonKey: string }
 
 const BOARDS: { id: Board; label: string; unit: string; blurb: string }[] = [
-  { id: "videos", label: "Videos uploaded", unit: "pts", blurb: `Post a video of you doing your spin. ${SCORE.video} points when it's approved, ${SCORE.like} more for every like.` },
+  { id: "videos", label: "Videos uploaded", unit: "pts", blurb: `Post a screen recording of you practising your strategy. ${SCORE.video} points when it's approved, ${SCORE.like} more for every like.` },
   { id: "spins", label: "Spins", unit: "days", blurb: "Days you spun. Only one spin a day counts, so buying spins doesn't buy rank." },
   { id: "streaks", label: "Streaks", unit: "days", blurb: "Days in a row you've spun. Miss a day and it starts over." },
 ];
@@ -242,7 +242,7 @@ function UploadModal({ demo, ideas, defaultIdea, supabaseUrl, supabaseAnonKey, o
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr("");
-    if (!idea) return setErr("Pick which idea you did.");
+    if (!idea) return setErr("Pick which strategy you practised.");
     if (!file) return setErr("Choose a video.");
     if (file.size > MAX_MB * 1024 * 1024) return setErr(`Videos can be up to ${MAX_MB} MB. Trim it or record at a lower quality.`);
     if (!ok) return setErr("Tick the box to confirm the rules.");
@@ -274,10 +274,10 @@ function UploadModal({ demo, ideas, defaultIdea, supabaseUrl, supabaseAnonKey, o
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="upt" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <form className="mcard upload" onSubmit={send} noValidate>
         <h3 id="upt">Post your proof</h3>
-        <p>Film yourself doing the idea: your screen, your first listing, your first upload or your first sale. Up to {MAX_MB} MB.</p>
-        <label className="fld"><span>Which idea did you do?</span>
+        <p>Record your screen while you mark up a chart with the strategy or walk through a practice trade. Don&apos;t show account balances, and no profit claims or tips on what to buy. Up to {MAX_MB} MB.</p>
+        <label className="fld"><span>Which strategy did you practise?</span>
           <select value={idea} onChange={(e) => setIdea(e.target.value)}>
-            <option value="">Choose an idea</option>
+            <option value="">Choose a strategy</option>
             {ideas.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
         </label>
@@ -289,7 +289,7 @@ function UploadModal({ demo, ideas, defaultIdea, supabaseUrl, supabaseAnonKey, o
         </label>
         <label className="agree">
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-          <span>I&apos;m 13 or older (under 18: my parent or guardian said yes). It&apos;s my own video. No one else&apos;s private info (blur names and emails), nothing hateful, sexual or illegal. I&apos;m OK with it showing on SpinDay. <Link href="/terms#videos">Rules</Link></span>
+          <span>I&apos;m 18 or older. It&apos;s my own video. No profit claims and no telling people what to buy or sell. No one else&apos;s private info (blur names and emails), nothing hateful, sexual or illegal. I&apos;m OK with it showing on SpinDay. <Link href="/terms#videos">Rules</Link></span>
         </label>
         {err && <p className="err" role="alert">{err}</p>}
         <button className={`btn${busy ? " busy" : ""}`} type="submit">{busy ? "Uploading…" : "Send for review"}</button>

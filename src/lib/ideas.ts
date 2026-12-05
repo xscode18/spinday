@@ -1,32 +1,31 @@
 import "server-only";
-// Idea catalogue: set-it-up-once online businesses (digital products, content, print-on-demand stores, small apps).
-// Every idea can be set up fully online with a phone or a computer. You never hold stock or ship anything yourself.
-// Server-only so the plans are only sent to people who land on them.
-// time: how long today's first steps take (1 = under 30 min, 2 = 1–2 hrs, 3 = most of the day).
-// budget: 0 = free to start, 20 = up to $20 to start.
+import type { ChartSpec } from "@/lib/chart";
+// Strategy catalogue: crypto trading and investing strategies, explained for learning.
+// SpinDay teaches how each one works. It never tells anyone what to buy, when, or how much, and it
+// never shows or promises returns. No leverage, margin or futures strategies: spot only.
+// Server-only so the full guides are only sent to people who land on them.
+// time: how much attention it needs (1 = minutes a week, 2 = a check a day, 3 = hours at the screen).
 
-export type Kind = "products" | "content" | "store" | "apps";
-export type Level = "Easy" | "Medium";
+export type Kind = "invest" | "trend" | "swing" | "pattern" | "auto";
+export type Level = "Beginner" | "Intermediate";
 
 export interface Idea {
   id: string;
+  /** The name traders use for it. */
   name: string;
-  /** The same idea in plain words, shown under the title once it lands. */
+  /** The same strategy in plain words, shown under the title once it lands. */
   plain: string;
+  /** How it works, in a sentence or two. */
   how: string;
+  /** The honest catch. */
   real: string;
   time: 1 | 2 | 3;
-  budget: 0 | 20;
   kind: Kind;
-  earn: string;
-  /** Later-stage monthly range some people reach, and after how long. Our own cautious estimate, never a promise. */
-  later: string;
-  laterWhen: string;
-  cost: string;
   diff: Level;
-  /** Short fallback plan, used only if an idea has no entry in guides.ts. */
-  steps: string[];
-  tools: string[];
+  /** Shown as stats on the landing card. */
+  style: string;
+  tf: string;
+  effort: string;
 }
 
 export interface GuideStep {
@@ -35,168 +34,139 @@ export interface GuideStep {
   /** Trusted HTML (only <b>) written by us. */
   d?: string;
   go?: [string, string][];
-  script?: string;
 }
 
 export interface Guide {
   phases: { when: string; sub: string; steps: GuideStep[] }[];
-  pricing: [string, string, string][];
-  pricenote: string;
+  /** What to look for before using it. Trusted HTML (only <b>). */
+  look: string[];
+  /** Tips and tricks. Trusted HTML (only <b>). */
+  tips: string[];
   /** Trusted HTML (only <b>) written by us. */
   mistakes: string[];
+  /** Picture examples. Drawings, never real price data. */
+  charts: ChartSpec[];
 }
 
-type Row = [string, string, string, string, Idea["time"], Idea["budget"], Kind, string, string, Level, string[], string[]];
+type Row = [string, string, string, string, string, Idea["time"], Kind, Level, string, string, string];
 const ROWS: Row[] = [
-  // ---------- Digital products: make it once, sell it again and again ----------
-  ["templates", "Sell Canva templates on Etsy", "Buyers pay per download on Etsy or Gumroad. You make the template once and every sale after that is delivered automatically.", "Most new shops make $0 in the first weeks. Sales usually come after 20+ listings and a few months of Etsy search picking you up. Etsy is 18+ (or a parent's account).", 3, 0, "products", "$0–$50 first month", "$0.20 per Etsy listing, or free on Gumroad", "Medium",
-    ["Find a best-selling niche", "Design 3 templates in one style", "List them with clear titles", "Post a 15-second preview video"], ["Canva", "Etsy or Gumroad"]],
-  ["notion", "Sell Notion templates", "People pay once to duplicate your Notion template. Gumroad delivers it for you, day or night.", "There are thousands of free Notion templates, so yours needs one clear job (\"student exam planner\", \"content calendar for TikTokers\"). Expect slow sales until you post about it.", 2, 0, "products", "$0–$60 first month", "$0", "Easy",
-    ["Pick one job a template could do", "Build it in Notion", "List it on Gumroad", "Post a screen recording of it"], ["Notion", "Gumroad"]],
-  ["planners", "Sell printable planners on Etsy", "Buyers pay per PDF download and print it at home. Etsy sends the file automatically.", "It's a crowded category. A tight niche (\"ADHD weekly planner\", \"nurse shift planner\") is the only way to get seen. Etsy is 18+.", 3, 20, "products", "$0–$50 first month", "$0.20 per listing", "Easy",
-    ["Search Etsy for a planner niche with reviews", "Design 5 pages in Canva", "Export a print-ready PDF", "List it with 5 mockup images"], ["Canva", "Etsy"]],
-  ["sheets", "Sell Google Sheets templates", "People pay once for a ready-made budget tracker, habit tracker or business sheet. They get a copy link the moment they pay.", "Your sheet has to actually work and look clean. One broken formula means refunds and bad reviews.", 2, 0, "products", "$0–$75 first month", "$0", "Medium",
-    ["Pick a tracker people search for", "Build it with clean formulas", "Make a \"make a copy\" link", "List it on Etsy or Gumroad"], ["Google Sheets", "Gumroad"]],
-  ["presets", "Sell photo filter presets", "Buyers pay per pack of Lightroom presets (one-tap photo filters). Delivered as a download.", "Presets sell on looks and trust. You need before/after examples that make people stop scrolling.", 2, 0, "products", "$0–$50 first month", "$0 (free Lightroom mobile)", "Easy",
-    ["Edit 10 photos in one style", "Save the edits as presets", "Make before/after images", "List a 5-preset pack"], ["Lightroom mobile", "Gumroad"]],
-  ["ebook", "Write a short ebook and sell it", "Readers pay per copy on Amazon Kindle or Gumroad. Amazon pays royalties every month for the copies sold.", "Most first ebooks sell a handful of copies. A short, very specific guide (\"Meal prep for night-shift nurses\") sells better than a big general one. AI-only books get flagged, so write it yourself. KDP is 18+.", 3, 0, "products", "$0–$50 first month", "$0", "Medium",
-    ["Pick one problem you know well", "Outline 7 short chapters", "Write the first chapter today", "Make a cover in Canva"], ["Google Docs", "Amazon KDP"]],
-  ["course", "Turn a skill into an online course", "Students pay once to watch your recorded lessons. The platform hosts the videos and takes the payment.", "Recording is the easy part. Getting buyers is the hard part, so build a small audience posting free tips at the same time.", 3, 0, "products", "$0–$100 first month", "$0 (free plans take a cut)", "Medium",
-    ["Pick a skill people ask you about", "Outline 5 short lessons", "Record lesson 1 on your phone or screen", "Put it up on a free course platform"], ["Gumroad or Payhip", "Loom"]],
-  ["prompts", "Sell AI prompt packs", "Buyers pay per pack of tested AI prompts for a specific job (like \"50 prompts for Etsy listings\").", "Anyone can write prompts, so you're selling time saved. Packs for a specific job sell; \"1,000 ChatGPT prompts\" packs don't.", 1, 0, "products", "$0–$40 first month", "$0", "Easy",
-    ["Pick one job people use AI for", "Write and test 20 prompts", "Put them in a clean PDF or Notion page", "List it on Gumroad"], ["ChatGPT or Claude", "Gumroad"]],
-  ["wallart", "Sell digital wall art printables", "Buyers download your art and print it at home. Etsy delivers the file every time someone buys.", "Wall art is huge on Etsy, so trends and niches matter. Check what's selling this month before you design anything. Etsy is 18+.", 2, 20, "products", "$0–$40 first month", "$0.20 per listing", "Easy",
-    ["Spot a trending art style on Etsy", "Design a set of 3 prints", "Export in 5 print sizes", "List with room mockups"], ["Canva", "Etsy"]],
-  ["tpt", "Sell worksheets on Teachers Pay Teachers", "Teachers and parents pay per download for worksheets, games and lesson packs. TpT delivers the file.", "The free basic seller plan keeps a smaller share of each sale. Your first products are your shop window, so make them really good. TpT sellers must be 18+.", 3, 0, "products", "$0–$40 first month", "$0", "Medium",
-    ["Pick a grade and a topic", "Make a 5-page worksheet pack", "Make a free sample too", "Upload both to TpT"], ["Canva or Google Slides", "Teachers Pay Teachers"]],
-  ["beats", "Sell beat licences online", "Rappers and singers pay to license your beats on beat-selling sites. One beat can be licensed again and again.", "Only for people who already make music. It takes many uploads before the first sale.", 3, 0, "products", "$0–$100 first month", "$0", "Medium",
-    ["Pick your 5 best beats", "Tag and upload them", "Post 15-second previews", "Upload new beats every week"], ["BeatStars", "YouTube"]],
-  ["resumetpl", "Sell resume templates", "Job seekers pay per download for a clean resume template they edit in Word, Google Docs or Canva.", "Lots of competition. A clear audience (\"resume for nurses\", \"first job resume for teens\") gets you found.", 2, 0, "products", "$0–$40 first month", "$0", "Easy",
-    ["Pick a job type to design for", "Design a 1-page template plus cover letter", "Make a share link buyers can copy", "List it on Etsy or Gumroad"], ["Canva", "Etsy or Gumroad"]],
+  // ---------- Long-term: slow, simple, little screen time ----------
+  ["dca", "Dollar-Cost Averaging", "Buy a small fixed amount on a schedule, whatever the price is",
+    "You pick an amount and a day, and buy that same amount every week or month. You buy more coins when price is low and fewer when it's high, so you never have to guess the right moment.",
+    "It's the least exciting strategy here, and that's the point. It lowers your average price but it can't stop a loss: if the coin keeps falling for years, you're still down. It only makes sense for money you won't need for a long time.",
+    1, "invest", "Beginner", "Long-term", "Weekly", "10 min a week"],
+  ["dipdca", "Value-Weighted Accumulation", "Buy on a schedule, and buy a bit more when price is under its long-term average",
+    "Regular buys like normal DCA, with one rule added: when price is below its 200-day average you buy double, and when it's far above you buy the normal amount or less.",
+    "Prices under the long-term average are often there for a reason, and they can stay there a long time. Set a hard monthly limit before you start so 'buying the dip' can't empty your account.",
+    1, "invest", "Beginner", "Long-term", "Weekly", "15 min a week"],
+  ["rebalance", "Threshold Rebalancing", "Keep a fixed split between crypto and cash, and reset it when it drifts",
+    "You choose a split, for example half crypto and half cash. When a big move pushes it past a limit you set, you sell or buy just enough to get back to your split. The rule makes you trim after rises and add after falls.",
+    "In a long bull run you'll hold less than someone who just held, and in a long crash you keep adding to something that's falling. Every reset can also be a taxable sale.",
+    1, "invest", "Beginner", "Long-term", "Monthly", "15 min a month"],
+  ["ladder", "Scaled Take-Profit Ladder", "Decide in advance the prices where you'll sell in pieces",
+    "Before price moves, you write down a few higher prices and how much you'll sell at each one. When price gets there, you sell that slice. No guessing the top, and no watching a gain disappear because you never sold.",
+    "It's an exit plan, so it only matters if price goes up, and nothing says it will. If price keeps climbing after you sell, you'll feel you sold too early. That's the price of locking something in.",
+    1, "invest", "Beginner", "Long-term", "Daily", "20 min once, then alerts"],
 
-  // ---------- Content: build an audience once, it pays in ads, sponsors and links ----------
-  ["faceless", "Start a faceless TikTok page", "Pick a niche and post short videos without showing your face. Money comes from affiliate links, your own digital product and paid shoutouts as the page grows.", "Most pages earn nothing for the first month or two, and you need 1 to 3 posts a day. TikTok's own payouts need 10,000 followers and you must be 18+.", 1, 0, "content", "$0–$100 first month", "$0", "Easy",
-    ["Pick one niche", "Make 3 videos from screen recordings or stock clips", "Post daily at the same times", "Add an affiliate link once you have viewers"], ["CapCut", "TikTok"]],
-  ["ytfaceless", "Launch a faceless YouTube channel", "YouTube pays you a share of the ads on your videos once you qualify, and good videos keep earning for years.", "Ad money needs 1,000 subscribers plus 4,000 watch hours (or 10 million Shorts views). That usually takes months. Reused clips don't qualify, so make your own. You must be 18+ or use a parent's AdSense.", 2, 0, "content", "$0 first month (ads come later)", "$0", "Medium",
-    ["Pick a topic you can make 50 videos about", "Write a script for video 1", "Record a voiceover and screen footage", "Upload with a strong title and thumbnail"], ["YouTube", "CapCut"]],
-  ["newsletter", "Start a niche email newsletter", "Once you have readers, brands pay to put ads in your emails, and you earn from affiliate links and paid subscriptions.", "Sponsors want at least 1,000 readers, which takes months of weekly emails. Picking a narrow topic is what makes it grow.", 2, 0, "content", "$0 first month", "$0 (free up to a few thousand readers)", "Medium",
-    ["Pick a narrow topic", "Set up a free newsletter", "Write issue #1", "Share it in 3 places your readers hang out"], ["beehiiv or Substack", "Canva"]],
-  ["affblog", "Build an affiliate review website", "You write honest \"best X for Y\" reviews, and stores pay a commission when readers buy through your links.", "Google takes 3 to 6 months to send real traffic to a new site. Amazon's affiliate program closes your account if you get no sales within 180 days.", 3, 20, "content", "$0 first month", "~$12/year for a domain", "Medium",
-    ["Pick a niche with products to review", "Buy a domain and set up a free site", "Write your first \"best X for Y\" post", "Join affiliate programs"], ["WordPress or Carrd", "Amazon Associates"]],
-  ["pinaff", "Post Pinterest pins with affiliate links", "You design pins that link to products, and earn a commission when someone buys. Pins can send clicks for months after you post them.", "Pinterest is slow to build, usually 2 to 3 months before traffic grows. Some programs don't allow direct links, so read their rules.", 1, 0, "content", "$0–$30 first month", "$0", "Easy",
-    ["Make a free Pinterest business account", "Join an affiliate program", "Design 5 pins in Canva", "Post 3 to 5 pins a day"], ["Pinterest", "Canva"]],
-  ["community", "Start a paid online community", "Members pay monthly to join your private group for tips, accountability or a shared hobby.", "Nobody pays to join an empty room. Run it free first, then charge once people are getting real value.", 2, 0, "content", "$0–$100 first month", "$0 (the platform takes a cut)", "Medium",
-    ["Pick a group you belong to", "Set up a free Discord or Whop", "Invite 10 people for free", "Add a paid tier after a few weeks"], ["Discord", "Whop"]],
-  ["podcast", "Start a niche podcast", "Once you have listeners, sponsors pay per episode, and platforms share ad money. Old episodes keep getting played.", "Most podcasts stop before episode 10. Sponsors usually want a few hundred downloads per episode, so plan for a long game.", 2, 0, "content", "$0 first month", "$0 (phone mic is fine)", "Medium",
-    ["Pick a narrow topic", "Plan 5 episode titles", "Record episode 1 on your phone", "Upload it free on Spotify for Creators"], ["Spotify for Creators", "Audacity"]],
+  // ---------- Trend: follow the direction price is already going ----------
+  ["matrend", "200-Day Trend Filter", "Only hold while price is above its long-term average",
+    "One line decides everything: the 200-day moving average. You hold while the daily price closes above it and step aside to cash when it closes below. The aim is to miss most of the big crashes.",
+    "In sideways markets price crosses the line again and again, and each cross is a small loss. You always buy after the bottom and sell after the top, because the line reacts late.",
+    1, "trend", "Beginner", "Trend following", "Daily", "5 min a day"],
+  ["macross", "Golden Cross Momentum", "Buy when the short average crosses above the long one",
+    "You watch two moving averages, the 50-day and the 200-day. When the 50 crosses above the 200 (a 'golden cross') you buy. When it crosses back below (a 'death cross') you sell.",
+    "The signal is slow, so a lot of the move is over by the time it fires. In choppy markets you get false crosses. It's a way to stay on the right side of big trends, not a way to catch bottoms.",
+    2, "trend", "Beginner", "Trend following", "Daily", "5 min a day"],
+  ["pullback", "EMA Pullback Continuation", "In an uptrend, buy the dip back to the 20-period average",
+    "When price is trending up it keeps dipping back to its 20-period average and bouncing. You wait for a dip to that line, wait for a candle that closes back up, and buy with a stop under the dip.",
+    "It only works while the trend lasts, and every trend ends with a pullback that doesn't bounce. Your stop-loss is what keeps that last one small.",
+    2, "trend", "Intermediate", "Swing trade", "4-hour", "A check a day"],
+  ["breakout", "Volume-Confirmed Breakout", "Buy when price finally closes above a ceiling it kept hitting",
+    "Price keeps getting rejected at the same level. You wait until a candle closes clearly above it with much higher volume than usual, then buy with a stop just under the old ceiling.",
+    "Many breakouts fail and fall straight back inside. Traders call those fake-outs. The strategy works only if you take the small losses fast and let the few real ones run.",
+    2, "trend", "Intermediate", "Swing trade", "4-hour", "A check a day"],
+  ["retest", "Break-and-Retest Entry", "Wait for a breakout to come back and hold before you buy",
+    "Instead of chasing a breakout, you wait. Price often drops back to the level it just broke. If it holds there and turns up, the old ceiling has become a floor, and you buy with a tight stop under it.",
+    "The strongest breakouts never come back, so you'll miss some. And a retest that keeps sinking is just a failed breakout. You're trading fewer, cleaner setups, not safer ones.",
+    2, "trend", "Intermediate", "Swing trade", "4-hour", "A check a day"],
+  ["donchian", "Donchian Channel Trend System", "Buy a new 20-day high, sell a new 10-day low",
+    "A fully mechanical rule made famous by the 'Turtle' traders: buy when price closes above its highest high of the last 20 days, and sell when it closes below its lowest low of the last 10.",
+    "Most trades are small losses. The system depends on a few big trends paying for all of them, and you can go months without one. Very few people can keep following it through a losing streak.",
+    2, "trend", "Intermediate", "Trend following", "Daily", "5 min a day"],
+  ["trendline", "Ascending Trendline Bounce", "Draw a line under the rising lows and buy when price touches it",
+    "In an uptrend, each dip bottoms higher than the last. Join two of those lows with a straight line and extend it. When price comes back to the line and bounces a third time, you buy with a stop just under the line.",
+    "Trendlines are a judgment call, and two people will draw them differently. Every trendline breaks eventually, so the trade is only as good as your stop.",
+    2, "trend", "Intermediate", "Swing trade", "4-hour", "A check a day"],
 
-  // ---------- Online stores: someone else makes and ships it ----------
-  ["pod", "Sell print-on-demand shirts on Etsy", "You upload designs. When someone orders, a print company makes the shirt and ships it, and you keep the difference.", "You never touch a shirt, but you handle customer messages and the odd misprint. Profit per shirt is often $5 to $10. Etsy is 18+.", 2, 20, "store", "$0–$50 first month", "Etsy listing fees; each shirt is paid for when it sells", "Medium",
-    ["Pick a niche with funny or proud fans", "Design 5 text-based shirts", "Connect Printify to Etsy", "Publish with mockups"], ["Printify", "Etsy"]],
-  ["redbubble", "Upload designs to print-on-demand sites", "Sites like Redbubble print your designs on stickers, shirts and phone cases and ship them. You get a cut of each sale.", "The upload-and-forget dream is real, but the cut per sale is small, often $1 to $4. You need lots of designs.", 1, 0, "store", "$0–$20 first month", "$0", "Easy",
-    ["Make an account on Redbubble", "Design 5 sticker designs", "Upload with good tags", "Add 5 new designs a week"], ["Redbubble", "Canva"]],
-  ["kdp", "Publish journals and logbooks on Amazon", "Amazon prints each book when someone orders it and ships it. You get a royalty on every copy.", "Simple journals are crowded. Specific ones (\"Fishing log for kids\", \"Plant care journal\") sell better. Amazon checks designs, and KDP is 18+.", 2, 0, "store", "$0–$30 first month", "$0", "Easy",
-    ["Find a specific journal idea on Amazon", "Design the inside pages", "Make a cover in Canva", "Upload it to Amazon KDP"], ["Amazon KDP", "Canva"]],
-  ["coloring", "Publish a coloring book on Amazon", "Amazon prints and ships every copy. You earn a royalty each time it sells.", "You need to draw or design the pages yourself. AI images must be disclosed to Amazon and many buyers dislike them. KDP is 18+.", 3, 0, "store", "$0–$30 first month", "$0", "Medium",
-    ["Pick a theme kids or adults love", "Draw or design 10 pages", "Make the cover", "Upload to KDP as a paperback"], ["Amazon KDP", "Canva or Procreate"]],
-  ["dropship", "Start a dropshipping store", "You sell products online and a supplier ships them straight to the buyer. You never hold stock.", "Most stores fail. Ads cost money before you sell anything, shipping can be slow, and you handle every complaint. Test with a small budget and stop if it doesn't sell. Shopify is 18+.", 3, 20, "store", "$0–$100 first month", "Store plan trial, then monthly; ads extra", "Medium",
-    ["Pick one product that solves a problem", "Start a Shopify trial", "Connect a supplier app", "Make 3 short videos about the product"], ["Shopify", "DSers or similar"]],
+  // ---------- Swings and ranges: trade the moves between levels ----------
+  ["swing", "Swing Structure Trading", "In an uptrend, buy a higher low and sell near the next high",
+    "An uptrend is a staircase of higher highs and higher lows. You wait for a dip that stops above the last low, buy when it turns up, put your stop under that dip, and sell into the next push up.",
+    "The staircase breaks without warning. The first lower low means the pattern is gone, and that's exactly where your stop needs to be.",
+    2, "swing", "Beginner", "Swing trade", "4-hour", "A check a day"],
+  ["range", "Range-Bound Mean Reversion", "When price is stuck in a box, buy near the bottom and sell near the top",
+    "Sometimes price bounces between a clear floor (support) and ceiling (resistance) for weeks. You buy near the floor, sell near the ceiling, and keep a stop just outside the box.",
+    "Ranges always end, usually with a fast move that runs straight through your stop. The strategy pays small and often until the day the box breaks.",
+    2, "swing", "Intermediate", "Swing trade", "4-hour", "A check a day"],
+  ["rsi", "RSI Oversold Reversal", "Buy when a beaten-down price starts turning back up",
+    "RSI is a 0 to 100 gauge of how hard price has been pushed. Under 30 is called oversold. You wait for RSI to drop under 30 and then climb back above it, and buy that turn.",
+    "In a real downtrend RSI can sit under 30 for weeks while price keeps falling. Oversold means 'stretched', not 'about to go up'. It works best inside a range or a bigger uptrend.",
+    2, "swing", "Beginner", "Swing trade", "4-hour", "A check a day"],
+  ["rsidiv", "RSI Bullish Divergence", "Price makes a lower low, but the RSI makes a higher low",
+    "Price falls to a new low, but RSI bottoms higher than it did on the last low. That mismatch says the selling is losing strength. You buy once price actually turns up, with a stop under the new low.",
+    "Divergences can stack up one after another while price keeps dropping. It's a hint that a move is tiring, not a timer. Always wait for price to confirm.",
+    2, "swing", "Intermediate", "Swing trade", "4-hour", "A check a day"],
+  ["macd", "MACD Signal-Line Crossover", "Buy when the MACD line crosses above its signal line",
+    "MACD turns two moving averages into a momentum gauge with two lines. When the faster MACD line crosses above the slower signal line, momentum has turned up and you buy. When it crosses back down, you sell.",
+    "MACD is built from averages, so it's always late, and in a sideways market it flips back and forth. Crosses that happen below the zero line after a long fall tend to mean more than ones in the middle of nowhere.",
+    2, "swing", "Beginner", "Swing trade", "Daily", "5 min a day"],
+  ["bbands", "Bollinger Band Mean Reversion", "Buy a stretch below the lower band, sell back at the middle",
+    "Bollinger Bands draw a channel around the 20-period average that most price action stays inside. When a candle closes outside the lower band in a calm market, you buy the snap back and sell at the middle line.",
+    "In a strong trend, price 'walks the band' and keeps closing outside it day after day. Using this against a trend is one of the fastest ways to lose money.",
+    2, "swing", "Intermediate", "Swing trade", "4-hour", "A check a day"],
+  ["squeeze", "Bollinger Squeeze Expansion", "When the bands go tight, get ready for a big move",
+    "Quiet periods are followed by loud ones. When the Bollinger Bands pinch closer together than they've been in months, you wait for a candle to close outside the bands and trade in that direction.",
+    "The squeeze tells you a move is coming. It doesn't tell you which way. The first push is often a fake in the wrong direction, known as a head fake.",
+    2, "swing", "Intermediate", "Swing trade", "Daily", "5 min a day"],
+  ["fib", "Fibonacci Retracement Entry", "Buy a pullback that gives back about half of the last run",
+    "After a strong run up, price usually gives some back. You draw the Fibonacci tool from the bottom of the run to the top and look to buy if the pullback slows down between the 50% and 61.8% lines.",
+    "There's nothing magic about the numbers. They work partly because lots of traders watch them. Price runs straight through them all the time, so they're a place to look for a setup, not a signal by themselves.",
+    2, "swing", "Intermediate", "Swing trade", "4-hour", "A check a day"],
+  ["vwap", "Intraday VWAP Reclaim", "Day trade around the day's average price",
+    "VWAP is the average price everyone has paid today, weighted by volume. When price has been under it, climbs back above, dips to it and holds, you buy with a stop just under the line and close before the day ends.",
+    "This is day trading, the hardest style there is. Studies of day traders keep finding the large majority lose money over time, and fees eat small wins. Treat it as a skill to practise on paper, not an income.",
+    3, "swing", "Intermediate", "Day trade", "5-minute", "Hours at the screen"],
 
-  // ---------- Apps and AI: build a little tool, charge for it ----------
-  ["microsaas", "Build a tiny app people pay for", "Users pay a monthly subscription for a small tool that does one job well. You build it with no-code tools.", "Building it is the fun part. Most tiny apps die because nobody hears about them. Find people with the problem before you build.", 2, 0, "apps", "$0 first month", "$0 on free plans", "Medium",
-    ["Find a problem people complain about", "Sketch the simplest fix", "Build a first version with no-code", "Show it to 10 people who have the problem"], ["Softr or Glide", "Stripe"]],
-  ["aiapp", "Build a simple AI tool", "People pay per use or monthly for a tool that uses AI to do one job, like writing product titles or summarising lectures.", "AI usage costs you money per request, so charge more than it costs. Big apps copy good ideas fast, so pick a narrow audience.", 3, 20, "apps", "$0 first month", "$5–$20 in AI credits", "Medium",
-    ["Pick one job for the AI", "Write and test the prompt", "Build the app with an AI app builder", "Share it in a group that needs it"], ["AI app builder", "Stripe"]],
-  ["chromeext", "Make a Chrome extension", "People pay once or monthly for a browser add-on that saves them time.", "Google charges a one-time $5 fee to publish. You can build simple ones with AI help, but test them properly before you charge.", 3, 20, "apps", "$0 first month", "$5 one-time fee", "Medium",
-    ["Pick an annoying task in the browser", "Ask an AI to help write the extension", "Test it on your own computer", "Publish it to the Chrome Web Store"], ["Chrome", "ChatGPT or Claude"]],
-  ["toolsite", "Launch a free tool website with ads", "You build a free calculator or generator site, and ads pay you per visitor once traffic grows.", "Ads pay little per visitor, so you need lots of them. Google search traffic takes months to build. Ad networks need you to be 18+.", 2, 20, "apps", "$0 first month", "~$12/year for a domain", "Medium",
-    ["Find a calculator people search for", "Build it with an AI helper or no-code", "Put it on a free host", "Apply for ads once you get traffic"], ["Carrd or Netlify", "Google AdSense"]],
-  ["directory", "Build a niche directory website", "Businesses pay to be featured on your list (like \"vegan bakeries\" or \"AI tools for teachers\"), and you can add affiliate links too.", "A directory only has value once it's full and gets visitors. Plan to add listings for a few weeks before you charge anyone.", 3, 20, "apps", "$0 first month", "~$12/year for a domain", "Medium",
-    ["Pick a niche with lots of small businesses or tools", "List 30 entries in a spreadsheet", "Turn it into a site with no-code", "Offer paid featured spots"], ["Google Sheets", "Softr or Carrd"]],
-  ["framer", "Sell website templates", "Designers and small businesses pay per template on marketplaces like Framer. Every sale after the first is automatic.", "The marketplace reviews your template before it goes live, and they reject sloppy ones. You need a good eye for design.", 3, 0, "apps", "$0–$50 first month", "$0", "Medium",
-    ["Look at the best-selling templates", "Pick a business type to design for", "Build a 3-page template", "Submit it to the marketplace"], ["Framer", "Figma"]],
+  // ---------- Chart patterns: shapes traders watch for ----------
+  ["dbl", "Double Bottom Reversal", "Price hits the same low twice, then breaks up",
+    "After a fall, price bounces, comes back to the same low and holds a second time, making a W. You buy when it closes above the middle peak of the W (the neckline), with a stop under the two lows.",
+    "Until price closes above the neckline it isn't a double bottom, it's just a downtrend that paused. Plenty of them turn into a third push that breaks the floor.",
+    2, "pattern", "Intermediate", "Swing trade", "Daily", "5 min a day"],
+  ["flag", "Bull Flag Continuation", "A sharp run, a tidy pause, then another run",
+    "Price shoots up (the pole), then drifts gently down or sideways in a tight channel on falling volume (the flag). You buy when it breaks out of the top of the flag, with a stop under the flag's low.",
+    "A pause after a spike is also what a top looks like. If the 'flag' drops more than about half of the pole, or volume grows on the way down, it isn't a flag.",
+    2, "pattern", "Intermediate", "Swing trade", "1-hour", "A check a day"],
+  ["hs", "Head and Shoulders Exit Signal", "Spot the three-peak shape that warns an uptrend is ending",
+    "Three peaks with the middle one highest, sitting on a shared floor called the neckline. A close below the neckline is a classic sign the uptrend has turned. You use it to take profit or to stay out, not to buy.",
+    "You'll see 'head and shoulders' everywhere once you know it, and most aren't. It only counts after a real uptrend and only once the neckline actually breaks.",
+    2, "pattern", "Intermediate", "Risk signal", "Daily", "5 min a day"],
+  ["engulf", "Bullish Engulfing at Support", "A big green candle swallows the red one before it, right at a floor",
+    "At a support level, a red candle is followed by a green candle whose body completely covers it. Buyers have overpowered sellers in a single candle. You buy on that close with a stop under the candle's low.",
+    "One candle is weak evidence. Out in the middle of a chart it means almost nothing. It's only worth acting on at a level that already mattered, on the 4-hour or daily chart.",
+    2, "pattern", "Beginner", "Swing trade", "4-hour", "A check a day"],
+
+  // ---------- Bots and rules ----------
+  ["grid", "Automated Grid Bot", "A bot buys each dip and sells each bounce inside a price range",
+    "You set a top price, a bottom price and a number of lines in between. The exchange's grid bot places buy orders below the price and sell orders above it, and keeps repeating them as price wobbles.",
+    "'Set it and forget it' is how grid bots are sold, and it's how people get hurt. If price falls out of the bottom of your range, the bot has bought all the way down and you hold the loss. Small grids also get eaten by fees.",
+    1, "auto", "Intermediate", "Automated", "4-hour", "Set up once, check daily"],
+  ["risk1", "The 1% Risk Framework", "Size every trade so one loss costs you at most 1% of your account",
+    "Before any trade, you decide where you're wrong (your stop-loss) and size the position so that being wrong costs 1% of your account or less. It's the rule that sits underneath every other strategy here.",
+    "It won't make a losing strategy win. It decides how long you survive while you learn. Stop-losses can also fill worse than the price you set when the market gaps or moves fast.",
+    1, "auto", "Beginner", "Risk rule", "Any", "2 min per trade"],
 ];
 
-/**
- * "Where this can go": a cautious monthly range for people who keep at it, shown
- * next to the first-month number so a $0 start doesn't read as a dead end.
- * These are our own conservative estimates. Always shown with "most earn less".
- */
-const LATER: Record<string, [string, string]> = {
-  templates: ["$100–$1,000", "6 to 12 months"],
-  notion: ["$100–$1,000", "6 to 12 months"],
-  planners: ["$100–$800", "6 to 12 months"],
-  sheets: ["$100–$1,000", "6 to 12 months"],
-  presets: ["$50–$500", "6 to 12 months"],
-  ebook: ["$50–$500", "6 to 12 months"],
-  course: ["$200–$2,000", "6 to 12 months"],
-  prompts: ["$50–$300", "6 to 12 months"],
-  wallart: ["$100–$800", "6 to 12 months"],
-  tpt: ["$100–$1,000", "about a year"],
-  beats: ["$100–$1,000", "about a year"],
-  resumetpl: ["$100–$800", "6 to 12 months"],
-  faceless: ["$100–$1,500", "6 to 12 months"],
-  ytfaceless: ["$100–$2,000", "12 to 18 months"],
-  newsletter: ["$200–$2,000", "about a year"],
-  affblog: ["$100–$1,500", "12 to 18 months"],
-  pinaff: ["$50–$500", "6 to 12 months"],
-  community: ["$200–$2,000", "6 to 12 months"],
-  podcast: ["$50–$500", "about a year"],
-  pod: ["$100–$1,000", "6 to 12 months"],
-  redbubble: ["$20–$200", "6 to 12 months"],
-  kdp: ["$50–$500", "6 to 12 months"],
-  coloring: ["$50–$500", "6 to 12 months"],
-  dropship: ["$100–$1,500", "6 to 12 months"],
-  microsaas: ["$100–$2,000", "about a year"],
-  aiapp: ["$100–$1,500", "about a year"],
-  chromeext: ["$50–$1,000", "about a year"],
-  toolsite: ["$50–$1,000", "about a year"],
-  directory: ["$100–$1,500", "about a year"],
-  framer: ["$200–$2,000", "6 to 12 months"],
-};
-
-
-/**
- * Titles as they appear on the reel: dressed up in business jargon so they sound like a real venture.
- * The plain name stays in ROWS and is shown under the title once the idea lands, and the plan and the
- * numbers underneath stay exactly as honest as before. No title may promise or imply earnings.
- */
-const TITLES: Record<string, string> = {
-  templates: "Productize Design Assets on Etsy",
-  notion: "Ship a Notion Workspace Product Line",
-  planners: "Launch a Print-at-Home Planner Brand",
-  sheets: "Monetize Spreadsheet Automation Systems",
-  presets: "License a Signature Photo Preset Suite",
-  ebook: "Publish a Micro-Ebook Knowledge Product",
-  course: "Package Your Expertise into a Digital Course",
-  prompts: "Engineer Premium AI Prompt Libraries",
-  wallart: "Run a Digital Wall Art Micro-Brand",
-  tpt: "Scale an EdTech Resource Storefront",
-  beats: "License Your Beats as Royalty Assets",
-  resumetpl: "Launch a Career-Branding Template Studio",
-  faceless: "Deploy a Faceless TikTok Content Engine",
-  ytfaceless: "Build a Faceless YouTube Media Asset",
-  newsletter: "Grow a Sponsor-Backed Niche Newsletter",
-  affblog: "Build an SEO Affiliate Authority Site",
-  pinaff: "Run a Pinterest Affiliate Traffic Funnel",
-  community: "Launch a Paid Membership Community",
-  podcast: "Launch a Niche Podcast Media Brand",
-  pod: "Launch a Print-on-Demand Apparel Label",
-  redbubble: "Syndicate Designs Across POD Marketplaces",
-  kdp: "Publish Low-Content Books on Amazon KDP",
-  coloring: "Launch a Coloring Book Imprint on Amazon",
-  dropship: "Launch a Zero-Inventory Ecommerce Brand",
-  microsaas: "Launch a Micro-SaaS with Recurring Billing",
-  aiapp: "Ship an AI-Powered Micro-Tool",
-  chromeext: "Build a Monetized Chrome Extension",
-  toolsite: "Launch an Ad-Monetized Utility Site",
-  directory: "Build a Monetized Niche Directory",
-  framer: "Sell Premium No-Code Website Templates",
-};
-
-export const IDEAS: Idea[] = ROWS.map(([id, name, how, real, time, budget, kind, earn, cost, diff, steps, tools]) => ({
-  id, name: TITLES[id] ?? name, plain: name, how, real, time, budget, kind, earn, cost, diff, steps, tools,
-  later: LATER[id]?.[0] ?? "", laterWhen: LATER[id]?.[1] ?? "",
+export const IDEAS: Idea[] = ROWS.map(([id, name, plain, how, real, time, kind, diff, style, tf, effort]) => ({
+  id, name, plain, how, real, time, kind, diff, style, tf, effort,
 }));
 
-// Full plans for every idea live in guides.ts.
+// Full guides and example charts for every strategy live in guides.ts.

@@ -6,36 +6,35 @@ import { buzz, chime, setSoundMuted, soundMuted, tap, tick, whoosh } from "@/com
 import Footer from "@/components/Footer";
 import { makeClip } from "@/components/clip";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import StrategyChart from "@/components/StrategyChart";
+import type { ChartSpec } from "@/lib/chart";
 
 /* ---------- types shared with the API ---------- */
-interface GuideStep { t: string; min?: string; d?: string; go?: [string, string][]; script?: string }
-interface Guide { phases: { when: string; sub: string; steps: GuideStep[] }[]; pricing: [string, string, string][]; pricenote: string; mistakes: string[] }
-type Plan = { kind: "full"; guide: Guide } | { kind: "short"; steps: string[]; tools: string[] };
-interface Idea { id: string; name: string; plain?: string; how: string; real: string; earn: string; later?: string; laterWhen?: string; cost: string; time: 1 | 2 | 3; diff: string; plan: Plan }
+interface GuideStep { t: string; min?: string; d?: string; go?: [string, string][] }
+interface Guide { phases: { when: string; sub: string; steps: GuideStep[] }[]; look: string[]; tips: string[]; mistakes: string[]; charts: ChartSpec[] }
+interface Idea { id: string; name: string; plain?: string; how: string; real: string; style: string; tf: string; effort: string; time: 1 | 2 | 3; diff: string; guide: Guide }
 interface Wallet { freeLeft: boolean; credits: number; unlimited?: boolean }
 interface Me { signedIn: boolean; email?: string | null; wallet?: Wallet; streak?: number; last?: Idea | null }
-type Filters = { time: string; budget: string; kind: string; diff: string };
+type Filters = { time: string; kind: string; diff: string };
 
-const TIME_LABEL = ["", "Under 30 min", "1–2 hours", "All day"];
 const PACKS = [
   { id: "1", n: 1, price: 1, note: "" },
   { id: "5", n: 5, price: 4, note: "SAVE 20%" },
   { id: "12", n: 12, price: 9, note: "BEST DEAL" },
 ];
 const FILTER_GROUPS: { key: keyof Filters; label: string; opts: [string, string][] }[] = [
-  { key: "time", label: "Time", opts: [["1", "Under 30 min"], ["2", "1–2 hrs"], ["3", "All day"]] },
-  { key: "budget", label: "Budget", opts: [["0", "$0"], ["20", "≤ $20"]] },
-  { key: "kind", label: "Type", opts: [["any", "Any"], ["products", "Digital products"], ["content", "Content"], ["store", "Online store"], ["apps", "Apps & AI"]] },
-  { key: "diff", label: "Level", opts: [["any", "Any"], ["Easy", "Easy"], ["Medium", "Medium"]] },
+  { key: "time", label: "Time", opts: [["1", "Minutes a week"], ["2", "A check a day"], ["3", "Any"]] },
+  { key: "kind", label: "Type", opts: [["any", "Any"], ["invest", "Long-term"], ["trend", "Trend"], ["swing", "Swings"], ["pattern", "Patterns"], ["auto", "Bots & rules"]] },
+  { key: "diff", label: "Level", opts: [["any", "Any"], ["Beginner", "Beginner"], ["Intermediate", "Intermediate"]] },
 ];
 
 const QUESTIONS: Record<keyof Filters, string> = {
-  time: "How much time do you have today?",
-  budget: "How much can you spend to start?",
-  kind: "What kind of business sounds good?",
-  diff: "How hard do you want it?",
+  time: "How much time can you give it?",
+  kind: "What kind of strategy do you want to learn?",
+  diff: "How much do you already know?",
 };
-const PICKS_KEY = "sd-filters";
+const PICKS_KEY = "sd-filters-2";
+const TICKER = ["ONE FREE SPIN EVERY DAY", "NEW STRATEGIES EVERY SEVEN DAYS", "NO SIGNALS", "NO GURUS", "LEARN IT", "PRACTISE IT", "NOT FINANCIAL ADVICE", ""].join("\u00a0\u00a0\u00a0·\u00a0\u00a0\u00a0");
 const AFTER_KEY = "sd-after-signin";
 
 /** Degrees between neighbouring words on the reel drum. */
@@ -59,11 +58,11 @@ const CLIPS = [
 interface Props { names: string[]; demo: boolean; testSpins: boolean; holiday?: "xmas" | null; paymentsLive: boolean; supabaseUrl: string; supabaseAnonKey: string }
 
 export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive, supabaseUrl, supabaseAnonKey }: Props) {
-  const [filters, setFilters] = useState<Filters>({ time: "2", budget: "0", kind: "any", diff: "any" });
+  const [filters, setFilters] = useState<Filters>({ time: "3", kind: "any", diff: "any" });
   const [me, setMe] = useState<Me | null>(null);
   const [idea, setIdea] = useState<Idea | null>(null);
   const [spinning, setSpinning] = useState(false);
-  const [kicker, setKicker] = useState("Today you're going to…");
+  const [kicker, setKicker] = useState("Today you're learning…");
   const [locked, setLocked] = useState(false);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [modal, setModal] = useState<null | "auth" | "pay" | "sent" | "delete">(null);
@@ -193,9 +192,9 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
       let saved: Filters | null = null;
       try { saved = JSON.parse(store.get(PICKS_KEY) ?? "null"); } catch { /* ignore */ }
       if (saved && typeof saved === "object") {
-        const kinds = FILTER_GROUPS.find((g) => g.key === "kind")!.opts.map((o) => o[0]);
-        const clean = { ...saved, kind: kinds.includes(String(saved.kind)) ? saved.kind : "any" };
-        setFilters((f) => ({ ...f, ...clean }));
+        const had = saved;
+        const ok = (k: keyof Filters) => FILTER_GROUPS.find((g) => g.key === k)!.opts.some((o) => o[0] === String(had[k]));
+        setFilters((f) => ({ time: ok("time") ? had.time : f.time, kind: ok("kind") ? had.kind : f.kind, diff: ok("diff") ? had.diff : f.diff }));
       }
       else if (!location.search) setAsk(0);
       const d = new Date(), n = (8 - d.getDay()) % 7 || 7;
@@ -243,8 +242,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
 
   const stepKeys = useMemo(() => {
     if (!idea) return [];
-    if (idea.plan.kind === "full") return idea.plan.guide.phases.flatMap((p, pi) => p.steps.map((_, si) => `${pi}-${si}`));
-    return idea.plan.steps.map((_, i) => `s-${i}`);
+    return idea.guide.phases.flatMap((p, pi) => p.steps.map((_, si) => `${pi}-${si}`));
   }, [idea]);
   const doneCount = stepKeys.filter((k) => checked[k]).length;
 
@@ -266,7 +264,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
       stageFx.energy = 0;
       document.documentElement.classList.remove("spinning");
       setSpinning(false);
-      setKicker("Today you're going to…");
+      setKicker("Today you're learning…");
     };
     setSpinning(true);
     setKicker("Spinning…");
@@ -330,7 +328,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     showIdea(pick);
     setLandKey((k) => k + 1);
     celebrate();
-    if (j.cycled) toast("You've now landed on every idea that fits these filters, so they're coming round again. New ideas are added every 7 days.");
+    if (j.cycled) toast("You've now landed on every strategy that fits these filters, so they're coming round again. New ones are added every 7 days.");
     } catch {
       stop();
       restore();
@@ -450,12 +448,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
     const c = { ...checked, [k]: !checked[k] };
     setChecked(c);
     savePlan(locked, c);
-    if (stepKeys.every((s) => c[s])) toast("All done. That's a day won.");
-  };
-
-  const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into your DM."); }
-    catch { toast("Couldn't copy. Press and hold the text to copy it."); }
+    if (stepKeys.every((s) => c[s])) toast("All done. That's one strategy studied.");
   };
 
   const clip = async () => {
@@ -573,7 +566,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
             {streak > 0 && <span className="pill streak" title="Days in a row you've spun"><span aria-hidden="true">🔥 </span>{streak}-day streak</span>}
             <span className="pill">{me ? pill : " "}</span>
             {me && !signedIn && (
-              <button className="signbtn" onClick={() => openAuth("Save your streak", "Optional. Add your email so your streak, plans and spins follow you to any device.")}>Sign in</button>
+              <button className="signbtn" onClick={() => openAuth("Save your streak", "Optional. Add your email so your streak, guides and spins follow you to any device.")}>Sign in</button>
             )}
             {signedIn && (
               <div className="acct">
@@ -594,15 +587,15 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
           </div>
         </div>
       </header>
-      <div className="ticker" aria-hidden="true"><div>{"ONE FREE SPIN EVERY DAY   ·   NEW IDEAS EVERY SEVEN DAYS   ·   NO COURSES   ·   NO GURUS   ·   SPIN   ·   ACT   ·   REPEAT   ·   ".repeat(2)}</div></div>
+      <div className="ticker" aria-hidden="true"><div>{TICKER.repeat(2)}</div></div>
 
       <main id="main" className={holiday === "xmas" ? "wx" : undefined}>
         <div className={`in hero${holiday ? ` ${holiday}` : ""}`} id="top">
           {holiday === "xmas" && <p className="festive"><span aria-hidden="true">❄</span> Merry Christmas from SpinDay</p>}
-          <h1 className="headline">Stop scrolling. <mark>Spin</mark> for today&apos;s money move.</h1>
+          <h1 className="headline">Stop scrolling. <mark>Spin</mark> for today&apos;s crypto strategy.</h1>
           <div className={`screen${idea ? " has-idea" : ""}`} ref={screenRef} onPointerMove={tilt} onPointerLeave={untilt}>
             <span className="sticker s1">1 free spin daily</span>
-            <span className="sticker s2">New ideas weekly</span>
+            <span className="sticker s2">New strategies weekly</span>
             <button className="soundbtn" type="button" aria-pressed={sound} aria-label={sound ? "Mute sounds" : "Turn sounds on"} title={sound ? "Mute sounds" : "Turn sounds on"} onClick={toggleSound}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />{sound ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /> : <path d="m16 9.5 5 5m0-5-5 5" />}</svg>
             </button>
@@ -617,20 +610,13 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
             {idea && !spinning && (
               <div className="landing show" key={landKey}>
                 {idea.plain && idea.plain !== idea.name && <p className="plain"><span>In plain words</span>{idea.plain}</p>}
-                <p className="how"><b>How you get paid:</b> {idea.how}</p>
+                <p className="how"><b>How it works:</b> {idea.how}</p>
                 <div className="stats">
-                  {[["First try could make", idea.earn], ["Costs", idea.cost], ["Time", TIME_LABEL[idea.time]], ["Level", idea.diff]].map(([k, v]) => (
+                  {[["Style", idea.style], ["Chart", idea.tf], ["Time needed", idea.effort], ["Level", idea.diff]].map(([k, v]) => (
                     <div className="stat" key={k}><small>{k}</small><strong>{v}</strong></div>
                   ))}
                 </div>
-                {idea.later && (
-                  <div className="later" data-tilt="5">
-                    <small>Where this can go</small>
-                    <strong>{idea.later}<span> a month</span></strong>
-                    <p>Some people who stick with this for {idea.laterWhen} get here. Most earn less, and nothing is guaranteed.</p>
-                    <svg viewBox="0 0 120 48" aria-hidden="true"><path d="M2 44 C 30 43, 52 38, 72 26 S 104 6, 118 3" /><circle cx="118" cy="3" r="2.6" /></svg>
-                  </div>
-                )}
+                {idea.guide.charts[0] && <StrategyChart spec={idea.guide.charts[0]} hero />}
                 <p className="realtalk"><b>Real talk</b>{idea.real}</p>
                 {!signedIn && (
                   <form className="savestreak" onSubmit={(e) => emailSignIn(e, saveEmail)} noValidate>
@@ -640,27 +626,32 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
                       <input id="saveemail" type="email" placeholder="you@email.com" autoComplete="email" value={saveEmail} onChange={(e) => setSaveEmail(e.target.value)} />
                       <button className={`btn white${busy ? " busy" : ""}`} type="submit">Save it</button>
                     </div>
-                    <small className="consent">We only use it to sign you in. No marketing. By continuing you confirm you&apos;re 13 or older and agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy</a>.</small>
+                    <small className="consent">We only use it to sign you in. No marketing. By continuing you confirm you&apos;re 18 or older and agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy</a>.</small>
                   </form>
                 )}
-                <a className="scrollcue" href="#plan">See the full plan ↓</a>
+                <p className="risknote"><b>Learning only, not financial advice.</b> Most people who trade crypto lose money. Never trade with money you can&apos;t afford to lose.</p>
+                <a className="scrollcue" href="#plan">See the full guide ↓</a>
               </div>
             )}
           </div>
         </div>
 
         <section className="block" id="plan"><div className="in">
-          <div className="bhead"><h2>{idea ? idea.name : "Your plan"}</h2><span className="tag">{!idea ? "Spin to unlock" : idea.plan.kind === "full" ? "Full step-by-step plan" : "Quick-start plan"}</span></div>
+          <div className="bhead"><h2>{idea ? idea.name : "Your strategy guide"}</h2><span className="tag">{idea ? "Full strategy guide" : "Spin to unlock"}</span></div>
           {idea && !locked && (
-            <div className="lockbar"><p>No overthinking. Lock it in and tick it off as you go.</p><button className="btn white" onClick={lock}>Lock it in</button></div>
+            <div className="lockbar"><p>No jumping between strategies. Lock this one in and tick the steps off as you learn it.</p><button className="btn white" onClick={lock}>Lock it in</button></div>
           )}
           <div className="progress" aria-hidden="true"><i style={{ width: `${stepKeys.length ? (doneCount / stepKeys.length) * 100 : 0}%` }} /></div>
           {!idea && (
-            <div className="card" data-tilt="4"><h3>Spin first</h3><p style={{ margin: 0 }}>Your step-by-step plan shows up here, with the exact sites to use and what to say.</p></div>
+            <div className="card" data-tilt="4"><h3>Spin first</h3><p style={{ margin: 0 }}>Your strategy guide shows up here: picture examples, how to get started, how to use it, what to look for, and the mistakes to avoid.</p></div>
           )}
-          {idea?.plan.kind === "full" && (
+          {idea && (
             <>
-              {idea.plan.guide.phases.map((ph, pi) => (
+              <div className="phase">
+                <div className="phase-label"><span className="when">Picture examples</span><span className="sub">Drawings to show the idea. Not real prices, not a real coin</span></div>
+                <div className="charts">{idea.guide.charts.map((c, i) => <StrategyChart key={`${idea.id}-${i}`} spec={c} />)}</div>
+              </div>
+              {idea.guide.phases.map((ph, pi) => (
                 <div className="phase" key={pi}>
                   <div className="phase-label"><span className="when">{ph.when}</span><span className="sub">{ph.sub}</span></div>
                   <ol className="steps">
@@ -672,49 +663,28 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
                           <div className="t">{s.t}{s.min && <span className="mins">{s.min}</span>}</div>
                           {s.d && <p className="d" dangerouslySetInnerHTML={{ __html: s.d }} />}
                           {s.go && <div className="go">{s.go.map(([l, u]) => <a key={u} href={u} target="_blank" rel="noopener noreferrer">{l} ↗</a>)}</div>}
-                          {s.script && <div className="script"><button className="copy" type="button" onClick={() => copy(s.script!)}>Copy</button><span>{s.script}</span></div>}
                         </li>
                       );
                     })}
                   </ol>
                 </div>
               ))}
-              <div className="twocol">
-                <div className="card">
-                  <h3>How it makes money</h3>
-                  <div className="tablewrap"><table><thead><tr><th>Option</th><th>What it is</th><th>Price or payout</th></tr></thead>
-                    <tbody>{idea.plan.guide.pricing.map((r) => <tr key={r[0]}><td><b>{r[0]}</b></td><td>{r[1]}</td><td className="num">{r[2]}</td></tr>)}</tbody></table></div>
-                  <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>{idea.plan.guide.pricenote}</p>
-                </div>
-                <div className="card"><h3>Mistakes that kill this</h3><ul className="bad">{idea.plan.guide.mistakes.map((m, i) => <li key={i} dangerouslySetInnerHTML={{ __html: m }} />)}</ul></div>
+              <div className="threecol">
+                <div className="card"><h3>What to look for</h3><ul className="good">{idea.guide.look.map((m, i) => <li key={i} dangerouslySetInnerHTML={{ __html: m }} />)}</ul></div>
+                <div className="card"><h3>Tips and tricks</h3><ul className="good">{idea.guide.tips.map((m, i) => <li key={i} dangerouslySetInnerHTML={{ __html: m }} />)}</ul></div>
+                <div className="card"><h3>Mistakes that kill this</h3><ul className="bad">{idea.guide.mistakes.map((m, i) => <li key={i} dangerouslySetInnerHTML={{ __html: m }} />)}</ul></div>
               </div>
-            </>
-          )}
-          {idea?.plan.kind === "short" && (
-            <>
-              <ol className="steps">
-                {idea.plan.steps.map((s, i) => {
-                  const k = `s-${i}`;
-                  return (
-                    <li className={`step${checked[k] ? " done" : ""}`} key={k}>
-                      <input type="checkbox" disabled={!locked} checked={!!checked[k]} onChange={() => toggle(k)} aria-label={s} />
-                      <div className="t">{s}</div>
-                    </li>
-                  );
-                })}
-              </ol>
-              <p style={{ color: "var(--muted)", marginTop: 20 }}>What you&apos;ll use: {idea.plan.tools.join(", ")}.</p>
             </>
           )}
           {idea && (
             <div className="lockbar" style={{ marginTop: 28 }}>
-              <p><b style={{ color: "var(--fg)", fontWeight: 600 }}>Did it?</b> Post a video of you doing it to rank up on the leaderboard.</p>
+              <p><b style={{ color: "var(--fg)", fontWeight: 600 }}>Practised it?</b> Post a screen recording of your chart markup or practice trade to rank up on the leaderboard.</p>
               <a className="btn white" href="/leaderboard" style={{ textDecoration: "none" }}>Post proof</a>
             </div>
           )}
           {idea && (
             <p className="disclaim">
-              <b>Heads up:</b> this is an idea, not a promise. Earnings are rough ranges and many people make less or nothing. It isn&apos;t financial, legal or tax advice. Follow each site&apos;s rules and age limits and the laws where you live. <a href="/terms">Terms</a>
+              <b>Heads up:</b> SpinDay explains how trading strategies work so you can learn. It is not financial or investment advice and it never tells you what to buy or sell. The charts are drawings, not real prices. Crypto is very risky: prices can fall fast, most people who trade lose money, and no strategy works all the time. Never trade with money you can&apos;t afford to lose, and never with borrowed money. You must be 18 or older to use SpinDay. <a href="/terms">Terms</a>
             </p>
           )}
         </div></section>
@@ -722,9 +692,9 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
         <section className="block" id="fresh"><div className="in">
           <div className="bhead"><h2>Fresh every 7 days</h2><span className="tag">{nextDrop}</span></div>
           <div className="fresh">
-            <div className="fcard" data-tilt="14"><span className="big">+</span><h3>New ideas added</h3><p>Every 7 days we add new money moves that have a better chance of working right now.</p></div>
-            <div className="fcard" data-tilt="14"><span className="big">−</span><h3>Outdated ones removed</h3><p>Ideas that stop working, like a dead app or a played-out trend, get pulled from the spin.</p></div>
-            <div className="fcard" data-tilt="14"><span className="big">↻</span><h3>Plans kept current</h3><p>Steps, links and prices get updated so the plan you land on still works this week.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">+</span><h3>New strategies added</h3><p>Every 7 days we add more strategies, each with its own guide and picture examples.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">−</span><h3>Weak ones removed</h3><p>Guides that turn out to be confusing or misleading get rewritten or pulled from the spin.</p></div>
+            <div className="fcard" data-tilt="14"><span className="big">↻</span><h3>Guides kept current</h3><p>Steps, tools and links get checked so the guide you land on still matches what you see on your screen.</p></div>
           </div>
         </div></section>
 
@@ -732,7 +702,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
           <div className="bhead"><h2>Post your spin</h2></div>
           <div className="share">
             <div className="phonewrap">
-              <div className="phone" data-tilt="16" role="img" aria-label={`A phone scrolling past short videos and stopping on your clip: what am I doing today? ${idea ? idea.name : "Your next move"}`}>
+              <div className="phone" data-tilt="16" role="img" aria-label={`A phone scrolling past short videos and stopping on your clip: what am I learning today? ${idea ? idea.name : "Your next move"}`}>
                 <div className="reelv" aria-hidden="true">
                   {[...CLIPS, null, CLIPS[0]].map((c, i) => c ? (
                     <div className="clipv" key={i} style={{ backgroundImage: `url(/feed/${c.img}.webp)` }}>
@@ -745,7 +715,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
                     </div>
                   ) : (
                     <div className="clipv mine" key={i}>
-                      <div className="q">what am I doing today?</div>
+                      <div className="q">what am I learning today?</div>
                       <div className="res">{idea ? idea.name : "Your next move"}</div>
                       <div className="wm">spinday</div>
                     </div>
@@ -799,7 +769,7 @@ export default function SpinApp({ names, demo, testSpins, holiday, paymentsLive,
               <button className={`auth emailbtn${busy ? " busy" : ""}`} type="submit">Email me a sign-in link</button>
             </form>
             <button className="btn white" onClick={() => { setModal(null); afterAuth.current = null; store.set(AFTER_KEY, ""); }}>Not now</button>
-            <p className="consent">By continuing you confirm you&apos;re 13 or older (under 18: with a parent or guardian&apos;s OK) and agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>. We only use your email to sign you in and for receipts.</p>
+            <p className="consent">By continuing you confirm you&apos;re 18 or older and agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>. We only use your email to sign you in and for receipts.</p>
           </div>
         </div>
       )}

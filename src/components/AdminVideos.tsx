@@ -26,7 +26,7 @@ export default function AdminVideos() {
     <main className="lb in" id="main">
       <div className="lbhead">
         <h1>Review videos</h1>
-        <p>Approve proof that shows someone actually doing a SpinDay idea. Reject anything with private info, hate, nudity or spam. Rejected files are deleted.</p>
+        <p>Approve videos that show someone practising a SpinDay strategy (a chart markup or a practice trade). Reject profit claims, account balances, anything telling people to buy or sell a coin, promotion of coins, platforms or signal groups, private info, hate, nudity or spam. Rejected files are deleted.</p>
         <p><Link href="/leaderboard">← Back to the leaderboard</Link></p>
       </div>
       {denied ? <div className="empty"><h3>Nothing here</h3></div>

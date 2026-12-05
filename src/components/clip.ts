@@ -1,6 +1,6 @@
 "use client";
 
-// Records a 9:16 video of the reel flicking through ideas and landing on yours.
+// Records a 9:16 video of the reel flicking through strategies and landing on yours.
 // Runs fully in the browser: canvas + MediaRecorder, nothing is uploaded.
 
 const W = 1080, H = 1920, FPS = 30;
@@ -70,7 +70,7 @@ export async function makeClip(result: string, others: string[]): Promise<File> 
       const t = performance.now() - t0;
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = dim; ctx.font = `500 52px ${font}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-      ctx.fillText("what am I doing today?", W / 2, 360);
+      ctx.fillText("what am I learning today?", W / 2, 360);
       ctx.font = `400 34px ${font}`; ctx.fillText("spinday", W / 2, H - 160);
 
       let acc = 0, i = 0;

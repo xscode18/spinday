@@ -5,6 +5,6 @@
 export const BUSINESS_NAME = "SpinDay";
 export const BUSINESS_LOCATION = "Ontario, Canada";
 export const CONTACT_EMAIL = "support@spinday.me";
-/** Youngest age allowed to use the site. Under 18 needs a parent or guardian's permission. */
-export const MIN_AGE = 13;
-export const LEGAL_UPDATED = "November 28, 2026";
+/** Youngest age allowed to use the site. Crypto trading content is for adults only. */
+export const MIN_AGE = 18;
+export const LEGAL_UPDATED = "December 5, 2026";

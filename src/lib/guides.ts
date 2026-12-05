@@ -1,973 +1,990 @@
 import "server-only";
 import type { Guide, GuideStep } from "@/lib/ideas";
 
-// Full step-by-step plans, one per idea id. Every plan works fully online, from any country,
-// and you never hold stock or ship anything yourself.
-// Each plan: phases of steps (with time, sites and copy-paste scripts), how it makes money,
-// and mistakes to avoid. Text in `d` and `mistakes` may use <b> only.
-// Tone: the idea can sound exciting, but the plan is honest. It takes setup work, most
-// first months earn little, and nothing here is guaranteed.
+// Full guides, one per strategy id: how to get started, how to use it, what to look for, tips,
+// mistakes, and picture examples. Text in `d`, `look`, `tips` and `mistakes` may use <b> only.
+// Rules for this file:
+// - Teach how the strategy works. Never say what to buy, when to buy it or how much, and never
+//   show or hint at returns.
+// - Every guide sends people to practise with pretend money first and to use a stop-loss.
+// - Spot only: no leverage, margin or futures.
+// - Charts are drawings (lib/chart.ts). No real coins, no real prices.
 
 type Link = [string, string];
-const L = {
-  canva: ["Canva", "https://www.canva.com"] as Link,
-  capcut: ["CapCut", "https://www.capcut.com"] as Link,
-  carrd: ["Carrd", "https://carrd.co"] as Link,
-  docs: ["Google Docs", "https://docs.google.com"] as Link,
-  sheets: ["Google Sheets", "https://sheets.google.com"] as Link,
-  tiktok: ["TikTok", "https://www.tiktok.com"] as Link,
-  youtube: ["YouTube", "https://www.youtube.com"] as Link,
-  ig: ["Instagram", "https://www.instagram.com"] as Link,
-  reddit: ["Reddit", "https://www.reddit.com"] as Link,
-  etsy: ["Etsy", "https://www.etsy.com"] as Link,
-  etsySell: ["Etsy seller sign-up", "https://www.etsy.com/sell"] as Link,
-  gumroad: ["Gumroad", "https://gumroad.com"] as Link,
-  payhip: ["Payhip", "https://payhip.com"] as Link,
-  pinterest: ["Pinterest", "https://www.pinterest.com"] as Link,
-  pinBiz: ["Pinterest Business", "https://business.pinterest.com"] as Link,
-  kdp: ["Amazon KDP", "https://kdp.amazon.com"] as Link,
-  amazon: ["Amazon", "https://www.amazon.com"] as Link,
-  notion: ["Notion", "https://www.notion.so"] as Link,
-  stripe: ["Stripe payment links", "https://stripe.com/payments/payment-links"] as Link,
-  linktree: ["Linktree", "https://linktr.ee"] as Link,
-  pexels: ["Pexels (free clips)", "https://www.pexels.com/videos/"] as Link,
-  audacity: ["Audacity (free)", "https://www.audacityteam.org"] as Link,
-  chatgpt: ["ChatGPT", "https://chatgpt.com"] as Link,
-  claude: ["Claude", "https://claude.ai"] as Link,
-  softr: ["Softr", "https://www.softr.io"] as Link,
-  glide: ["Glide", "https://www.glideapps.com"] as Link,
-  netlify: ["Netlify", "https://www.netlify.com"] as Link,
-  figma: ["Figma", "https://www.figma.com"] as Link,
-  associates: ["Amazon Associates", "https://affiliate-program.amazon.com"] as Link,
-};
+const TV: Link = ["TradingView (free charts)", "https://www.tradingview.com/chart/"];
 
-/** The two steps every plan ends with. */
-function getPaid(how: string): GuideStep[] {
-  return [
-    { t: "Get paid", d: how },
-    {
-      t: "Track every dollar",
-      d: "Keep a simple sheet: date, what sold, amount, platform fees and anything you spent (ads, domain, tools). If this turns into regular income, you'll likely need to report it at tax time wherever you live.",
-      go: [L.sheets],
-    },
-  ];
-}
-const UNDER18 = "If you're under 18, most of these platforms need a parent or guardian to own the account and the payouts.";
-const ETSY_FEES = "Etsy charges <b>$0.20 per listing</b> plus a cut of each sale, and new shops in some countries pay a <b>one-time setup fee</b>. Gumroad and Payhip are free to start and take a cut only when you sell.";
+const chart = (tf: string, extra = ""): GuideStep => ({
+  t: "Open a free chart", min: "5 min",
+  d: `Open a chart of a large, heavily traded coin and set it to <b>${tf}</b> candles. Each candle shows where price opened, closed and how far it reached in that time. ${extra}`.trim(),
+  go: [TV],
+});
+const paper: GuideStep = {
+  t: "Practise with pretend money first", min: "10 min",
+  d: "Turn on <b>paper trading</b> (a practice account with fake money) and take at least 20 practice trades with these rules before you risk anything real. Write each one down: why you entered, where the stop was, what happened.",
+  go: [TV],
+};
+const size: GuideStep = {
+  t: "Size the trade before you place it", min: "2 min",
+  d: "Decide where your stop-loss goes first. Then size the position so that hitting the stop costs <b>1% of your account or less</b>. If that makes the trade too small to bother with, that's your answer: skip it.",
+};
+const REAL = "If you later use real money, use a platform that is registered where you live, start with an amount you could lose completely, and never use borrowed money or leverage.";
 
 export const GUIDES: Record<string, Guide> = {
-  /* ======================= DIGITAL PRODUCTS ======================= */
-
-  templates: {
+  dca: {
     phases: [
-      { when: "Right now", sub: "Find a niche that sells", steps: [
-        { t: "Research what's already selling", min: "20 min",
-          d: "On Etsy, search <b>\"Canva template instagram\", \"wedding menu template\", \"realtor flyer\"</b>. Open the best-sellers and look at review counts. Lots of reviews = people buy this.", go: [L.etsy] },
-        { t: "Pick one narrow niche", min: "5 min", d: "Narrow wins: \"<b>Instagram story templates for nail techs</b>\" beats \"social media templates\"." },
+      { when: "Get started", sub: "About 20 minutes, once", steps: [
+        { t: "Pick an amount you won't miss", min: "5 min", d: "Choose a small amount you could leave alone for years, even if it dropped by half. It should come out of spare money, <b>never</b> rent, bills, savings you need or anything borrowed." },
+        { t: "Pick a day and stick to it", min: "2 min", d: "Same day every week or every month, for example every Monday. The schedule is the strategy. The price on the day doesn't matter." },
+        { t: "See it on a chart", min: "5 min", d: "Open a long-term chart, set it to <b>weekly</b> candles and scroll back a few years. Notice how often 'the perfect moment' would have been impossible to guess.", go: [TV] },
       ] },
-      { when: "Today", sub: "Make your first set", steps: [
-        { t: "Design 3 templates in one style", min: "2 hrs",
-          d: "Make 3 matching templates with <b>the same fonts and colours</b>. Use only free elements or ones you're allowed to resell, and don't copy someone else's design.", go: [L.canva] },
-        { t: "Make the template link", min: "10 min",
-          d: "In Canva: <b>Share → More → Template link</b>. Buyers get their own copy to edit. Put the link in a one-page PDF that says \"Click here to open your template\". That PDF is what the buyer downloads." },
-        { t: "Make 3 listing images", min: "30 min", d: "Show the templates on a phone mockup, a \"what's included\" image, and one being edited. These images do the selling." },
+      { when: "How to use it", sub: "The same small routine every time", steps: [
+        { t: "Buy the same amount on your day", d: "Don't check the news first. Don't wait for a better price. Buy your fixed amount and close the app. Most platforms can do this automatically with a <b>recurring buy</b>." },
+        { t: "Keep a simple log", d: "Write down the date, amount and price each time. After a few months you can see your <b>average buy price</b>, which is the number that matters." },
+        { t: "Decide your exit in advance", d: "Write down now what would make you stop or sell: a date, a goal, or a change in your own finances. A plan with no exit isn't a plan. " + REAL },
       ] },
-      { when: "This week", sub: "List it and let it run", steps: [
-        { t: "List it", min: "30 min",
-          d: `${ETSY_FEES} Use a title with the words buyers type: \"Nail Tech Instagram Story Templates, Editable in Canva\".`,
-          go: [L.etsySell, L.gumroad] },
-        { t: "Post a 15-second preview video", min: "20 min",
-          d: "Screen-record yourself editing one template. Post it on TikTok and Pinterest with a link to the shop. Pins keep sending people for months.", go: [L.pinterest, L.tiktok] },
-        { t: "Add one new set a week", d: "Shops with more listings get found more. Same niche, new designs. This is the part that makes it feel automatic later." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Etsy and Gumroad deliver the file and pay out to your bank or PayPal on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Single template", "One design", "$3–$6"], ["Set", "10–20 matching templates", "$10–$20"], ["Bundle", "Several sets together", "$20–$40"]],
-    pricenote: "This is slow money. Expect your first sale in weeks, not days. It grows as you add listings.",
+    look: [
+      "<b>Fees per buy.</b> A flat fee on a tiny purchase can eat several percent. Fewer, slightly bigger buys can be cheaper.",
+      "<b>A long time frame.</b> DCA is built for years, not weeks.",
+      "<b>Large, established coins.</b> Averaging into a small coin that goes to zero just buys more of nothing.",
+    ],
+    tips: [
+      "Automate it so there's no decision to make on the day.",
+      "Check the price as little as you can. Checking is what makes people break the schedule.",
+      "Raise or lower the amount when your income changes, not when the price does.",
+    ],
     mistakes: [
-      "<b>Going too broad.</b> \"Instagram templates\" has thousands of shops. Pick a specific buyer.",
-      "<b>Using elements you can't resell.</b> Check the licence, and never copy another seller.",
-      "<b>Weak listing photos.</b> On Etsy, the first image is the whole ad.",
-      "<b>Giving up after week one.</b> Most shops make $0 at first.",
+      "<b>Pausing when price drops.</b> The low weeks are the ones that pull your average down.",
+      "<b>Doubling up after a good week.</b> That's chasing, not averaging.",
+      "<b>Using money you'll need soon.</b> You may be forced to sell at the worst time.",
+    ],
+    charts: [
+      { title: "Same amount, every week", cap: "Each dot is the same dollar amount bought on the same day. You bought high, low and in between, so your average price ends up in the middle. Here price finished above it. It doesn't always.", line: true, pts: [[0, 60], [14, 40], [26, 48], [38, 30], [50, 52], [63, 70]], dca: { every: 6 }, seed: 3 },
+      { title: "A long fall", bad: true, cap: "If price keeps sliding, your average is still above the price and you're at a loss. DCA softens bad timing. It can't fix a coin that never comes back.", line: true, pts: [[0, 78], [20, 62], [40, 44], [63, 26]], dca: { every: 6 }, seed: 5 },
     ],
   },
 
-  notion: {
+  dipdca: {
     phases: [
-      { when: "Right now", sub: "Pick the job", steps: [
-        { t: "See what people already buy", min: "15 min",
-          d: "Browse <b>Notion's template gallery</b> and search Gumroad and Etsy for \"Notion template\". Note which ones have reviews and what job they do (study planner, habit tracker, content calendar, budget).", go: [["Notion templates", "https://www.notion.so/templates"], L.gumroad] },
-        { t: "Pick one person and one job", min: "10 min",
-          d: "\"<b>Exam revision planner for university students</b>\" or \"<b>Content calendar for small TikTok creators</b>\". The narrower, the easier it is to sell." },
+      { when: "Get started", sub: "About 20 minutes, once", steps: [
+        chart("daily", "Add the indicator <b>Moving Average</b> and set its length to 200. That line is the average price of the last 200 days."),
+        { t: "Set your normal buy and your monthly limit", min: "5 min", d: "Pick a small regular amount, and a <b>hard monthly maximum</b> you will not go over no matter how cheap things look. Write both down." },
+        { t: "Pick your schedule", min: "2 min", d: "Same day every week or month, like normal dollar-cost averaging." },
       ] },
-      { when: "Today", sub: "Build it", steps: [
-        { t: "Build the template", min: "1–2 hrs",
-          d: "Make a free Notion account and build it: a home page, 2 to 4 linked databases, and <b>example entries</b> so it doesn't look empty. Add a short \"Start here\" section explaining how to use it.", go: [L.notion] },
-        { t: "Make the duplicate link", min: "5 min",
-          d: "Click <b>Share → Publish</b>, then turn on <b>\"Allow duplicate as template\"</b>. Anyone with the link can copy it into their own Notion. You'll put this link behind the paywall." },
-        { t: "Record a 30-second walkthrough", min: "15 min", d: "Screen-record yourself clicking through it. This video sells it better than any description." },
+      { when: "How to use it", sub: "One extra check on your buy day", steps: [
+        { t: "Look at the line on your buy day", d: "Is today's price <b>above or below</b> the 200-day average? That's the only question." },
+        { t: "Below the line: buy double", d: "When price is under the average, buy twice your normal amount, as long as you stay under your monthly limit." },
+        { t: "Above the line: buy the normal amount", d: "When price is far above the average (say 50% or more), some people buy half or skip. Decide your rule once and write it down." },
+        { t: "Keep the log and the exit", d: "Track your average buy price and write your exit plan now. " + REAL },
       ] },
-      { when: "This week", sub: "List it", steps: [
-        { t: "List it on Gumroad", min: "20 min",
-          d: "Create a digital product, paste the duplicate link into the content area, add 3 screenshots and your video. Gumroad is free to start and takes a cut per sale. You can also submit it to Notion's own template gallery.", go: [L.gumroad] },
-        { t: "Post where your buyers hang out", min: "20 min",
-          d: "Post the walkthrough on TikTok, Pinterest and relevant Reddit communities (read each sub's rules on self-promotion first). Offer a <b>free lite version</b> to collect emails.", go: [L.tiktok, L.reddit] },
-        { t: "Make a second template for the same buyer", d: "Then bundle the two. Bundles raise your average sale." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Gumroad sends the link automatically and pays out to your bank or PayPal on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Lite", "Free version for emails", "$0"], ["Full template", "The complete system", "$9–$19"], ["Bundle", "2–3 templates for one buyer", "$25–$39"]],
-    pricenote: "Free versions are how most Notion sellers get found. The paid version adds the parts people want after trying it.",
+    look: [
+      "<b>Where price sits against the 200-day average</b> on the daily chart.",
+      "<b>Your monthly limit.</b> If you've hit it, you're done for the month.",
+      "<b>Large, established coins only.</b> A small coin under its average may simply be dying.",
+    ],
+    tips: [
+      "Keep the rule to one line you can read out loud. Complicated versions get abandoned.",
+      "Put the extra money for double buys aside in advance so it's a plan, not a mood.",
+      "Review once every few months, not every week.",
+    ],
     mistakes: [
-      "<b>An empty template.</b> Fill it with example entries so buyers see how it works.",
-      "<b>No instructions.</b> A short \"Start here\" page cuts refunds and questions.",
-      "<b>Making it for everyone.</b> \"Life planner\" is crowded. \"Planner for nursing students\" isn't.",
-      "<b>Never posting about it.</b> Gumroad doesn't bring buyers to you. Your videos do.",
+      "<b>No spending limit.</b> 'It's even cheaper now' is how accounts get emptied.",
+      "<b>Changing the rule mid-fall.</b> Decide once, when you're calm.",
+      "<b>Treating 'below average' as 'safe'.</b> It only means cheaper than recently.",
+    ],
+    charts: [
+      { title: "Bigger buys under the line", cap: "Small dots are normal buys. Big dots are double buys made while price sat under its long-term average. More of your money went in at the lower prices.", line: true, lead: 46, pts: [[0, 55], [12, 68], [26, 40], [40, 34], [52, 55], [63, 72]], ma: [[34, "Long-term average (200-day)"]], dca: { every: 5, dip: true }, seed: 11 },
     ],
   },
 
-  planners: {
+  rebalance: {
     phases: [
-      { when: "Right now", sub: "Find your planner niche", steps: [
-        { t: "Search Etsy for planner niches", min: "20 min",
-          d: "Search \"<b>printable planner</b>\" plus a word: ADHD, nurse, teacher, budget, wedding, fitness, homeschool. Look for listings with lots of reviews <b>and</b> fewer than a few thousand results.", go: [L.etsy] },
-        { t: "Write down what buyers praise and complain about", min: "10 min", d: "Read the reviews of the top 3. Complaints like \"wish it had a monthly view\" are your design brief." },
+      { when: "Get started", sub: "About 20 minutes, once", steps: [
+        { t: "Choose your split", min: "5 min", d: "Decide what share of this pot is crypto and what share stays in cash, for example <b>50 / 50</b>. More cash means a calmer ride. Use only money you can leave alone." },
+        { t: "Choose your limit", min: "2 min", d: "Pick how far the split can drift before you act, for example <b>10 points</b>. With 50 / 50, you act when crypto is above 60% or below 40% of the pot." },
+        { t: "Make a tiny spreadsheet", min: "10 min", d: "Two rows: crypto value and cash value. One formula: crypto ÷ total. That percentage is all you check." },
       ] },
-      { when: "Today", sub: "Design the pages", steps: [
-        { t: "Design 5 to 10 pages", min: "2 hrs",
-          d: "In Canva, start from a <b>US Letter or A4</b> page. Make a cover, weekly view, daily view, a tracker and a notes page, all in <b>one font pair and one colour palette</b>.", go: [L.canva] },
-        { t: "Export a print-ready PDF", min: "10 min", d: "Download as <b>PDF Print</b>. Print one page at home or check it at 100% zoom to make sure nothing is cut off at the edges." },
-        { t: "Make 5 mockup images", min: "30 min", d: "Show the planner on a desk, the page list, a close-up, and \"instant download\" in big text. Canva has free mockup frames." },
+      { when: "How to use it", sub: "A check once a month", steps: [
+        { t: "Update the two numbers", d: "Once a month, type in what each side is worth today." },
+        { t: "Inside the limits: do nothing", d: "Most months that's the whole job. Doing nothing is part of the strategy." },
+        { t: "Outside the limits: reset to your split", d: "Crypto above your upper limit: sell just enough to get back to your split. Below the lower limit: buy just enough. " + REAL },
       ] },
-      { when: "This week", sub: "List it", steps: [
-        { t: "Open your shop and list it", min: "30 min",
-          d: `${ETSY_FEES} Upload the PDF as a digital file so Etsy sends it automatically. Use all 13 tags with phrases buyers search.`, go: [L.etsySell] },
-        { t: "Make a size or colour variation", d: "A second colour version is a new listing with almost no extra work. More listings = more chances to be found." },
-        { t: "Pin every listing", d: "Make 3 tall pins per planner linking to the listing. Pinterest is where planner buyers browse.", go: [L.pinterest] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Etsy delivers the file and deposits sales to your bank on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Single page set", "One tracker or weekly page", "$2–$4"], ["Full planner", "20–50 pages", "$6–$12"], ["Bundle", "Planner + matching trackers", "$12–$20"]],
-    pricenote: "Low prices are normal here. Volume of listings, not price, is what grows this.",
+    look: [
+      "<b>The percentage, not the price.</b> You act on the split only.",
+      "<b>Fees and taxes.</b> Each reset is a trade and, in many countries, a taxable sale.",
+      "<b>A limit wide enough</b> that you reset a few times a year, not every week.",
+    ],
+    tips: [
+      "Use new savings to top up the smaller side first. That resets the split without selling.",
+      "Set a monthly calendar reminder and ignore it in between.",
+      "Write the split and the limit at the top of the sheet so you can't quietly change them.",
+    ],
     mistakes: [
-      "<b>Copying a best-seller.</b> Use them for research only. Copying gets your shop shut down.",
-      "<b>Pages that print badly.</b> Leave margins and test one page.",
-      "<b>Generic titles.</b> \"Planner\" won't be found. \"ADHD Daily Planner Printable\" will.",
-      "<b>One listing, then waiting.</b> Shops that list weekly get found; shops with 1 listing don't.",
+      "<b>Skipping the sell</b> because 'it's going up'. The rule exists for exactly that moment.",
+      "<b>Resetting too often.</b> Fees add up and nothing is gained.",
+      "<b>Raising the crypto share after a big run.</b> That's the opposite of the strategy.",
+    ],
+    charts: [
+      { title: "Trim high, top up low", cap: "With a 50 / 50 split and a 10-point limit, the rule makes you sell a little after a big rise and buy a little after a big fall. You never have to predict either one.", line: true, pts: [[0, 40], [22, 72], [42, 35], [63, 60]], seed: 4, marks: [
+        { k: "sell", i: 22, t: "Crypto is now over 60%:\nsell back down to 50%" },
+        { k: "buy", i: 42, t: "Crypto is now under 40%:\nbuy back up to 50%" },
+      ] },
     ],
   },
 
-  sheets: {
+  ladder: {
     phases: [
-      { when: "Right now", sub: "Pick a sheet people want", steps: [
-        { t: "Find trackers that sell", min: "15 min",
-          d: "Search Etsy for \"<b>Google Sheets budget</b>\", \"<b>habit tracker spreadsheet</b>\", \"<b>small business bookkeeping sheet</b>\". Note the features in the ones with hundreds of reviews.", go: [L.etsy] },
-        { t: "Pick one", min: "5 min", d: "Choose a sheet you'd actually use. You'll test it better." },
+      { when: "Get started", sub: "About 20 minutes, once", steps: [
+        chart("daily", "Find the price where you bought, and look at where price turned around in the past. Those old turning points are natural places for sell levels."),
+        { t: "Write three or four sell prices", min: "10 min", d: "Space them out above the current price. Next to each, write the share you'll sell there, for example <b>25% at each of four levels</b>." },
+        { t: "Decide what happens to the last piece", min: "2 min", d: "Keep it long term, or sell it if price falls back to a level you choose (a <b>trailing stop</b>). Write it down either way." },
       ] },
-      { when: "Today", sub: "Build it", steps: [
-        { t: "Build the sheet", min: "1–2 hrs",
-          d: "Make an <b>input tab</b> (where buyers type), a <b>dashboard tab</b> (charts and totals that update by themselves) and a <b>how-to tab</b>. Protect the formula cells so buyers can't break them (Data → Protect sheets and ranges).", go: [L.sheets] },
-        { t: "Test it like a buyer", min: "20 min", d: "Delete your test data, type in fresh numbers, and check every total. One broken formula means refunds." },
-        { t: "Make a \"make a copy\" link", min: "5 min",
-          d: "Share the file as \"anyone with the link can view\", then change the end of the link from <b>/edit</b> to <b>/copy</b>. Buyers who click it get their own copy." },
+      { when: "How to use it", sub: "Mostly waiting", steps: [
+        { t: "Set alerts or limit sell orders", d: "A <b>limit sell order</b> sits on the exchange and fills by itself if price reaches it. Or set price alerts and sell by hand when they ring." },
+        { t: "When a level hits, sell that slice", d: "No renegotiating on the day. Sell what you wrote down." },
+        { t: "Don't move the ladder up", d: "Moving your levels higher as price rises is how a plan turns back into hoping. " + REAL },
       ] },
-      { when: "This week", sub: "List and promote", steps: [
-        { t: "List it", min: "30 min",
-          d: `Put the copy link in a one-page PDF and sell that PDF. ${ETSY_FEES}`, go: [L.gumroad, L.etsySell] },
-        { t: "Make a 15-second demo video", d: "Type a number and show the chart move. That moment sells spreadsheets. Post it on TikTok and Pinterest.", go: [L.tiktok, L.pinterest] },
-        { t: "Add an Excel version later", d: "Some buyers only use Excel. Offering both widens your market." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`The platform sends the file and pays out on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Simple tracker", "One job, one dashboard", "$5–$9"], ["Full system", "Budget + savings + debt", "$12–$25"], ["Business sheet", "Bookkeeping for a small business", "$19–$39"]],
-    pricenote: "Business sheets sell for more because they save business owners time and money.",
+    look: [
+      "<b>Old highs and round numbers.</b> Price often stalls there, so they make sensible sell levels.",
+      "<b>Levels you'd honestly be glad to sell at.</b> If you wouldn't, pick different ones now.",
+      "<b>Taxes.</b> Selling at a gain is usually a taxable event.",
+    ],
+    tips: [
+      "Write the ladder when you're calm, not during a rally.",
+      "Put the first level close enough that it's likely to be reached.",
+      "Screenshot your plan. Future you will try to argue with it.",
+    ],
     mistakes: [
-      "<b>Unprotected formulas.</b> Buyers will type over them, then ask for a refund.",
-      "<b>No instructions.</b> A how-to tab saves you from answering the same message 50 times.",
-      "<b>Sharing the original file.</b> Always sell a /copy link, never edit access.",
-      "<b>Ugly design.</b> Clean colours and a good dashboard are what people pay for.",
+      "<b>No plan at all.</b> Watching a gain go up and then all the way back down is very common.",
+      "<b>Cancelling orders mid-rally</b> because it 'feels like more is coming'.",
+      "<b>Rebuying higher</b> straight after selling.",
+    ],
+    charts: [
+      { title: "Selling in slices on the way up", cap: "Three sell levels written down in advance. Each time price reaches one, a quarter is sold. Price then falls back, but three quarters were already sold higher. If price had never risen, none of this would have triggered.", pts: [[0, 25], [15, 38], [25, 34], [40, 60], [48, 54], [58, 80], [63, 66]], seed: 8,
+        levels: [{ y: 45, t: "Level 1: sell 25%", k: "tgt" }, { y: 60, t: "Level 2: sell 25%", k: "tgt" }, { y: 75, t: "Level 3: sell 25%", k: "tgt" }],
+        marks: [{ k: "sell", i: 32, t: "", at: 45 }, { k: "sell", i: 41, t: "", at: 61 }, { k: "sell", i: 56, t: "", at: 76 }] },
     ],
   },
 
-  presets: {
+  matrend: {
     phases: [
-      { when: "Right now", sub: "Pick your look", steps: [
-        { t: "Pick one style", min: "10 min",
-          d: "Look at what's trending on Instagram and Pinterest: <b>warm film, clean white, moody dark, golden hour</b>. Pick one look and one audience (travel, food, pets, fashion).", go: [L.pinterest, L.ig] },
-        { t: "Get Lightroom mobile", min: "10 min", d: "The free <b>Lightroom</b> app on your phone can make and save presets.", go: [["Lightroom", "https://lightroom.adobe.com"]] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("daily", "Add the indicator <b>Moving Average</b> and set its length to 200."),
+        { t: "Scroll back and look", min: "10 min", d: "Go back a few years. See how price spent long stretches on one side of the line, and how messy it got whenever price went sideways." },
+        paper,
       ] },
-      { when: "Today", sub: "Make the presets", steps: [
-        { t: "Edit 10 photos in the same style", min: "1 hr",
-          d: "Use your own photos or free ones from Pexels or Unsplash. Adjust light, colour and grain until they look like one set. Use photos with <b>different lighting</b> so your presets work on more pictures.", go: [["Unsplash", "https://unsplash.com"]] },
-        { t: "Save 5 presets", min: "15 min",
-          d: "Save each look as a preset. Then export <b>one edited photo per preset as a DNG file</b>. Mobile buyers open the DNG in Lightroom and save it as a preset, so that's what you'll sell." },
-        { t: "Make before/after images", min: "30 min", d: "Split images, half before and half after. These are your ads and listing photos.", go: [L.canva] },
+      { when: "How to use it", sub: "One check a day, after the daily candle closes", steps: [
+        { t: "Entry: a daily close above the line", d: "When a daily candle <b>closes</b> above the 200-day average, the filter says 'in'. A wick poking above during the day doesn't count." },
+        { t: "Exit: a daily close below the line", d: "When a daily candle closes below it, the filter says 'out' and you go to cash. That close is your stop-loss." },
+        { t: "Add a buffer to cut false signals", d: "Many people wait for <b>two closes in a row</b>, or a close 2 to 3% past the line, before acting. Pick one rule and keep it." },
+        size,
       ] },
-      { when: "This week", sub: "Sell it", steps: [
-        { t: "List a 5-preset pack", min: "20 min",
-          d: "Zip the DNG files plus a one-page PDF on how to install them. List it on Gumroad, Payhip or Etsy.", go: [L.gumroad, L.payhip, L.etsySell] },
-        { t: "Post before/after videos", d: "A 7-second swipe from before to after works well on TikTok and Reels. Put the link in your bio.", go: [L.tiktok, L.ig] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`The platform delivers the zip file and pays out on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Single preset", "One look", "$2–$5"], ["Pack", "5 presets + install guide", "$8–$15"], ["Bundle", "3 packs", "$20–$30"]],
-    pricenote: "Mobile + desktop versions in one pack can be priced higher.",
+    look: [
+      "<b>The close, not the wick.</b> Only where the daily candle finishes counts.",
+      "<b>The slope of the line.</b> A rising line with price above it is the cleanest case.",
+      "<b>How far price is from the line.</b> If it's already 50% above, a fall back to the line is a big loss.",
+    ],
+    tips: [
+      "Check once a day at the same time. Watching it all day adds nothing.",
+      "Expect several small losing trades in a row in flat markets. That's the cost of the method.",
+      "It works best on the biggest coins. Small coins whip through the line constantly.",
+    ],
     mistakes: [
-      "<b>Presets that only work on one photo.</b> Test them on 10 different photos.",
-      "<b>Using photos you don't own in ads.</b> Use your own or free-licence photos.",
-      "<b>No install guide.</b> Half of all buyers don't know how to add presets.",
-      "<b>Too many styles at once.</b> One clear look builds a brand.",
+      "<b>Ignoring an exit</b> because 'it'll come back'. Then the filter is doing nothing.",
+      "<b>Acting mid-candle.</b> Wait for the close.",
+      "<b>Switching to a different average after a loss.</b> No setting avoids chop.",
+    ],
+    charts: [
+      { title: "In above the line, out below it", cap: "Price closes above its long-term average and the filter says hold. Months later it closes back below and the filter says step aside. Notice both signals come late: after the low and after the high.", lead: 46, pts: [[0, 35], [10, 32], [22, 45], [40, 70], [48, 74], [56, 58], [63, 46]], ma: [[40, "Long-term average (200-day)"]], seed: 21,
+        marks: [{ k: "buy", i: "maUp", after: 12, t: "Closes above: in" }, { k: "sell", i: "maDn", after: 44, t: "Closes below: out" }] },
+      { title: "Sideways chop", bad: true, cap: "When price goes sideways it crosses the line again and again. Every cross is a buy or a sell, and most of them are small losses.", pts: [[0, 50], [8, 57], [16, 45], [24, 56], [32, 44], [40, 57], [48, 45], [56, 55], [63, 47]], ma: [[30, "Long-term average (200-day)"]], seed: 22,
+        zones: [{ from: 4, to: 60, t: "In, out, in, out… each one a small loss" }] },
     ],
   },
 
-  ebook: {
+  macross: {
     phases: [
-      { when: "Right now", sub: "Pick a problem", steps: [
-        { t: "Pick one problem you can solve", min: "15 min",
-          d: "Something you know from real life: <b>a study method that worked, budgeting on a part-time job, getting into a sport, a game strategy, cooking cheap</b>. Specific beats broad." },
-        { t: "Check Amazon for demand", min: "10 min", d: "Search your topic in the Kindle store. Books with reviews mean people buy it. If the top ones are bad or old, that's your opening.", go: [L.amazon] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("daily", "Add <b>Moving Average</b> twice: one with length 50, one with length 200. Give them different colours."),
+        { t: "Find the old crosses", min: "10 min", d: "Scroll back and mark every time the 50 crossed the 200. Note how far price had already moved by then, and how many crosses led nowhere." },
+        paper,
       ] },
-      { when: "Today", sub: "Start writing", steps: [
-        { t: "Outline 7 short chapters", min: "20 min",
-          d: "Each chapter answers one question. Aim for <b>8,000 to 15,000 words</b> total. Short guides sell fine.", go: [L.docs] },
-        { t: "Write chapter 1", min: "1 hr", d: "Write it in your own words. You can use AI to help outline or fix grammar, but <b>Amazon asks you to disclose AI-generated text</b>, and readers can tell." },
-        { t: "Make a cover", min: "30 min", d: "Use the Kindle cover size in Canva. Big readable title, simple image. It must look good as a tiny thumbnail.", go: [L.canva] },
+      { when: "How to use it", sub: "A quick daily check", steps: [
+        { t: "Entry: the golden cross", d: "The 50-day average crosses <b>above</b> the 200-day and the daily candle closes. That's the buy signal." },
+        { t: "Stop-loss", d: "A common choice is a daily close back below the 200-day average, or below the most recent swing low. Pick one before you enter." },
+        { t: "Exit: the death cross", d: "The 50-day crosses back <b>below</b> the 200-day. You sell, whatever the trade did." },
+        size,
       ] },
-      { when: "This week", sub: "Publish", steps: [
-        { t: "Finish and proofread", d: "One chapter a day. Read it out loud once. Ask a friend to read it." },
-        { t: "Upload to Amazon KDP", min: "45 min",
-          d: "KDP is free and <b>18+</b>. Upload your document and cover, write a description and pick 7 keywords. Price between <b>$2.99 and $9.99</b> to get the 70% royalty option.", go: [L.kdp] },
-        { t: "Also sell the PDF on Gumroad", d: "You keep more per sale and can link it from TikTok. Check KDP Select rules first: it requires the ebook to be exclusive to Amazon.", go: [L.gumroad] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Amazon pays royalties monthly, about 60 days after the end of the month a sale happens. ${UNDER18}`) },
     ],
-    pricing: [["Kindle ebook", "70% royalty band", "$2.99–$9.99"], ["PDF on Gumroad", "Direct sale", "$7–$15"], ["Paperback", "Printed by Amazon on order", "$9.99–$14.99"]],
-    pricenote: "A paperback version is free to add on KDP. Amazon prints and ships it when someone orders.",
+    look: [
+      "<b>Both lines pointing up</b> after the cross. A cross with a flat 200-day line is weaker.",
+      "<b>Price above both lines.</b>",
+      "<b>How stretched price already is.</b> A cross after a huge run often comes just before a pullback.",
+    ],
+    tips: [
+      "This gives very few signals, maybe one or two a year per coin. Boredom is normal.",
+      "Faster pairs like 20 and 50 give earlier signals and many more false ones.",
+      "Use it as a backdrop: lots of traders only take other setups while the 50 is above the 200.",
+    ],
     mistakes: [
-      "<b>Publishing raw AI text.</b> It reads badly, gets bad reviews and must be disclosed.",
-      "<b>A homemade-looking cover.</b> People really do judge a book by it.",
-      "<b>Writing for everyone.</b> \"Budgeting\" is huge. \"Budgeting on a student job\" can sell.",
-      "<b>No one knows it exists.</b> Post tips from the book on TikTok with the link in bio.",
+      "<b>Buying before the cross</b> because it 'looks close'.",
+      "<b>Expecting to catch the bottom.</b> The cross always comes well after it.",
+      "<b>Taking every cross in a sideways market.</b>",
+    ],
+    charts: [
+      { title: "Golden cross, then death cross", cap: "The short average crosses above the long one and the trend runs. Later it crosses back below. Both signals arrive well after the turn in price.", lead: 52, pts: [[0, 40], [10, 32], [24, 44], [40, 70], [46, 72], [54, 52], [63, 38]], ma: [[9, "Short average (50-day)"], [26, "Long average (200-day)"]], seed: 31,
+        marks: [{ k: "buy", i: "maUp", after: 10, t: "Golden cross: buy" }, { k: "sell", i: "maDn", after: 40, t: "Death cross: sell" }] },
     ],
   },
 
-  course: {
+  pullback: {
     phases: [
-      { when: "Right now", sub: "Pick the skill", steps: [
-        { t: "List skills people ask you about", min: "10 min",
-          d: "Editing in CapCut, a game, a language, Excel, drawing, makeup, fitness basics, getting good grades in one subject. <b>Pick the one people already ask you for help with.</b>" },
-        { t: "Pick one result", min: "10 min", d: "A course sells a result: \"<b>Edit your first viral-style TikTok in 1 hour</b>\", not \"Learn video editing\"." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour", "Add the indicator <b>EMA</b> (exponential moving average) and set its length to 20."),
+        { t: "Check there's a trend at all", min: "5 min", d: "You need higher highs and higher lows, with the 20 EMA sloping up and price mostly above it. No clear trend, no trade." },
+        paper,
       ] },
-      { when: "Today", sub: "Record lesson 1", steps: [
-        { t: "Outline 5 short lessons", min: "20 min", d: "5 to 10 minutes each. Each lesson ends with the student doing one thing.", go: [L.docs] },
-        { t: "Record lesson 1", min: "45 min",
-          d: "Use your phone or a free screen recorder. Good sound matters more than good video: record somewhere quiet.", go: [["Loom", "https://www.loom.com"], L.capcut] },
+      { when: "How to use it", sub: "Wait for the dip, then the turn", steps: [
+        { t: "Wait for price to come back to the line", d: "Don't buy while price is stretched far above the EMA. Wait until it drifts back and touches or nearly touches it." },
+        { t: "Entry: a candle that closes back up", d: "Buy only after a candle <b>closes green</b> off the line. The dip alone isn't the signal. The turn is." },
+        { t: "Stop-loss under the dip", d: "Put the stop just below the lowest point of the pullback. If price goes there, the bounce failed." },
+        { t: "Exit", d: "Take profit near the previous high, or at twice the distance of your stop. Some people sell half there and trail the rest under the EMA." },
+        size,
       ] },
-      { when: "This week", sub: "Put it up for sale", steps: [
-        { t: "Upload to a course platform", min: "45 min",
-          d: "Gumroad and Payhip both host courses on free plans and take a cut of each sale.", go: [L.gumroad, L.payhip] },
-        { t: "Pre-sell before you finish", d: "Post lesson 1 for free on TikTok or YouTube and say the full course is coming. If people buy early, finish it. If nobody does, you've saved yourself weeks." },
-        { t: "Collect reviews", d: "Give the first 5 buyers a discount in exchange for an honest review. Put their results on the sales page." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`The platform takes the payment and gives buyers access. Payouts go to your bank or PayPal on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Mini course", "5 lessons, one result", "$15–$29"], ["Full course", "15+ lessons + worksheets", "$49–$99"], ["With feedback", "Course + you review their work once", "$99–$149"]],
-    pricenote: "Start with a mini course. It's faster to make and easier to sell.",
+    look: [
+      "<b>A rising 20 EMA</b> with at least two earlier bounces off it.",
+      "<b>A calm pullback:</b> small candles and lower volume on the way down.",
+      "<b>A clear green candle off the line</b> before you do anything.",
+    ],
+    tips: [
+      "The first and second pullbacks in a new trend tend to be the cleanest. Late ones fail more.",
+      "If the dip slices straight through the EMA without slowing, leave it.",
+      "Check the daily chart too. A 4-hour uptrend inside a daily downtrend is fragile.",
+    ],
     mistakes: [
-      "<b>Recording everything before anyone buys.</b> Pre-sell first.",
-      "<b>Bad audio.</b> People forgive a shaky camera, not echo.",
-      "<b>Promising income or results you can't control.</b> Promise skills, not money.",
-      "<b>Lessons that are too long.</b> Short lessons get finished, and finished students leave reviews.",
+      "<b>Buying the touch without the turn.</b>",
+      "<b>Using it in a sideways market,</b> where price just crosses the line back and forth.",
+      "<b>Stop too tight,</b> right on the line instead of under the dip.",
+    ],
+    charts: [
+      { title: "Dips to the average in an uptrend", cap: "Price trends up and keeps dipping back to its 20-period average. Each entry comes after a green candle off the line, with the stop under the dip.", lead: 26, pts: [[0, 30], [14, 50], [20, 43.5], [32, 64], [38, 56.5], [50, 78], [63, 84]], ma: [[10, "20-period average (EMA)", "e"]], seed: 41,
+        marks: [{ k: "buy", i: 21, t: "Dip to the line,\nthen a green candle" }, { k: "buy", i: 39, t: "Same setup again" }] },
+      { title: "The pullback that keeps going", bad: true, cap: "Every trend ends with a dip that doesn't bounce. Price cuts through the average and keeps falling. The stop under the dip is what keeps this loss small.", lead: 26, pts: [[0, 34], [16, 60], [22, 53], [34, 72], [40, 64], [43, 66], [50, 52], [63, 40]], ma: [[10, "20-period average (EMA)", "e"]], seed: 42,
+        marks: [{ k: "buy", i: 42, t: "Looks the same…" }, { k: "out", i: 47, t: "Stopped out", dx: 20 }] },
     ],
   },
 
-  prompts: {
+  breakout: {
     phases: [
-      { when: "Right now", sub: "Pick the job", steps: [
-        { t: "Pick one job people use AI for", min: "10 min",
-          d: "Narrow and useful: <b>Etsy listing descriptions, real estate captions, study flashcards, YouTube scripts, cold emails for freelancers</b>." },
-        { t: "Write and test 5 prompts", min: "20 min",
-          d: "Write a prompt, run it, fix it until the result is actually good. Keep the ones that work every time.", go: [L.chatgpt, L.claude] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour", "Turn on the <b>Volume</b> bars at the bottom."),
+        { t: "Find a ceiling", min: "10 min", d: "Look for a price that has turned price back <b>at least twice</b>, ideally three times. Draw a horizontal line across those highs. That's resistance." },
+        paper,
       ] },
-      { when: "Today", sub: "Build the pack", steps: [
-        { t: "Get to 20 to 30 tested prompts", min: "1 hr", d: "Each one with a <b>[fill in the blank]</b> part and an example of the output it gives." },
-        { t: "Put it in a clean format", min: "30 min", d: "A Notion page or a nicely designed PDF in Canva. Group prompts by task.", go: [L.notion, L.canva] },
+      { when: "How to use it", sub: "Wait for the close", steps: [
+        { t: "Entry: a close above, on big volume", d: "Buy only when a candle <b>closes</b> clearly above the line and its volume bar is well above recent ones (roughly 1.5 times or more). A wick above doesn't count." },
+        { t: "Stop-loss just under the old ceiling", d: "If price closes back inside, the breakout failed and you're out. No waiting to see." },
+        { t: "Exit", d: "A common target is the height of the range added on top of the breakout. Or trail your stop under each new higher low." },
+        size,
       ] },
-      { when: "This week", sub: "Sell it", steps: [
-        { t: "List it on Gumroad", min: "20 min", d: "Free to list. Show 2 prompts free in the description so people see the quality.", go: [L.gumroad] },
-        { t: "Post before/after results", d: "Show a bad AI answer vs the answer your prompt gets. Post it on TikTok, X and in communities for your buyer (read the rules first).", go: [L.tiktok, L.reddit] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Gumroad delivers the pack and pays out on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Mini pack", "10 prompts, one task", "$5"], ["Full pack", "30 prompts + examples", "$9–$19"], ["Bundle", "3 packs for one profession", "$25–$39"]],
-    pricenote: "Packs for a specific profession sell for more than general ones.",
+    look: [
+      "<b>A level tested several times.</b> The more touches, the more people are watching it.",
+      "<b>Price getting tighter under the level:</b> higher lows pressing up against it.",
+      "<b>Volume clearly above average</b> on the breakout candle.",
+    ],
+    tips: [
+      "Set a price alert at the level so you don't have to stare at the chart.",
+      "Breakouts in the direction of the bigger trend work more often than ones against it.",
+      "If you missed it by a lot, let it go or wait for a retest. Chasing gives you a terrible stop.",
+    ],
     mistakes: [
-      "<b>Untested prompts.</b> One bad result in a buyer's hands means a refund.",
-      "<b>\"10,000 prompts\" packs.</b> Buyers know those are junk.",
-      "<b>Copying other people's packs.</b> Write your own.",
-      "<b>Not showing results.</b> The output sells the pack, not the prompt.",
+      "<b>Buying the wick</b> before the candle closes.",
+      "<b>Ignoring volume.</b> A breakout nobody showed up for usually fails.",
+      "<b>Holding a failed breakout</b> and hoping. Fake-outs often reverse hard.",
+    ],
+    charts: [
+      { title: "A breakout that holds", cap: "Price is rejected at the same ceiling three times. Then a candle closes above it with volume far higher than usual. The stop sits just under the old ceiling.", pts: [[0, 40], [8, 54.5], [14, 46], [22, 54.5], [28, 47], [36, 54.5], [42, 50], [46, 55], [48, 61], [63, 78]], seed: 51, panel: "vol", vol: [[47, 2.4], [48, 3], [49, 2.2]],
+        levels: [{ y: 56.5, t: "Resistance: turned back three times", k: "res", to: 48 }, { y: 53, t: "Stop", k: "stop", from: 46, to: 58, al: "r" }],
+        marks: [{ k: "buy", i: 48, t: "Closes above on\nbig volume: buy", at: 53 }] },
+      { title: "A fake-out", bad: true, cap: "Price pokes above the ceiling on ordinary volume, can't hold it and falls back inside. The stop under the level takes you out for a small loss before the bigger drop.", pts: [[0, 40], [8, 54.5], [14, 46], [22, 54.5], [28, 47], [36, 54.5], [42, 51], [46, 59], [49, 54], [56, 44], [63, 40]], seed: 52, panel: "vol",
+        levels: [{ y: 56.5, t: "Resistance", k: "res" }],
+        marks: [{ k: "note", i: 46, t: "Pokes above,\nno extra volume", at: "hi" }, { k: "out", i: 51, t: "Back inside:\nstopped out" }] },
     ],
   },
 
-  wallart: {
+  retest: {
     phases: [
-      { when: "Right now", sub: "Spot what's selling", steps: [
-        { t: "Find a trending style", min: "20 min",
-          d: "Search Etsy for \"<b>printable wall art</b>\" and sort by best-selling ideas: abstract shapes, retro posters, line art, quotes, kids' room prints, kitchen prints. Pick one style and one room.", go: [L.etsy, L.pinterest] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour"),
+        { t: "Find a breakout that already happened", min: "10 min", d: "Look for a level that was a clear ceiling and has just been broken with a strong close. Draw the line and set a <b>price alert</b> on it." },
+        paper,
       ] },
-      { when: "Today", sub: "Design a set", steps: [
-        { t: "Design a set of 3 prints", min: "1 hr",
-          d: "Sets of 3 sell better than singles. Same colours, same style. Use only elements with a licence that allows selling, and don't copy artists.", go: [L.canva] },
-        { t: "Export in 5 print sizes", min: "20 min",
-          d: "Buyers print at home or at a print shop. Export high-resolution files in the common ratios: <b>2:3, 3:4, 4:5, 11x14 and A-series (ISO)</b>." },
-        { t: "Make room mockups", min: "20 min", d: "Show your prints on a wall above a sofa or bed. Canva has free frame mockups." },
+      { when: "How to use it", sub: "Let price come back to you", steps: [
+        { t: "Wait for the return", d: "After breaking out, price often drifts back to the level. Do nothing until it gets there. If it never does, there's no trade." },
+        { t: "Entry: it holds and turns up", d: "At the level you want to see price <b>stop falling</b>: small candles, long lower wicks, then a green candle closing up. Buy that close." },
+        { t: "Stop-loss under the level", d: "A little below the retest low. If price closes back under the old ceiling, the breakout has failed." },
+        { t: "Exit", d: "First target is the high made right after the breakout. Past that, trail your stop under new higher lows." },
+        size,
       ] },
-      { when: "This week", sub: "List and pin", steps: [
-        { t: "List it", min: "30 min", d: `${ETSY_FEES} Say clearly \"<b>digital download, no physical item shipped</b>\" so nobody expects a poster in the mail.`, go: [L.etsySell] },
-        { t: "Pin it", d: "Make 3 pins per set. Wall art is one of the biggest things people save on Pinterest.", go: [L.pinterest] },
-        { t: "Add 2 new sets a week", d: "Wall art sells on volume. Keep the same style so your shop looks like a brand." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Etsy delivers the files and deposits sales on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Single print", "One design, all sizes", "$3–$5"], ["Set of 3", "Matching prints", "$7–$12"], ["Gallery bundle", "6–9 prints", "$15–$20"]],
-    pricenote: "Low price, zero delivery cost. Every sale after the first is profit, minus fees.",
+    look: [
+      "<b>A strong first breakout</b> with clear volume.",
+      "<b>A quiet drift back,</b> not a crash back, on lower volume.",
+      "<b>Signs of holding at the level:</b> wicks underneath, then a green close.",
+    ],
+    tips: [
+      "Your stop is close to your entry here, so the same 1% risk buys a bigger position. Don't let that tempt you to risk more.",
+      "The first retest is the best one. Third and fourth visits to a level tend to break it.",
+      "It's fine to miss the ones that never come back.",
+    ],
     mistakes: [
-      "<b>Low-resolution files.</b> They print blurry and get 1-star reviews.",
-      "<b>Not saying it's digital.</b> Some buyers expect a poster. Say it in the title and first photo.",
-      "<b>Copying famous artists or brands.</b> It's infringement and gets listings removed.",
-      "<b>Random styles.</b> A shop with one look sells better than a mix.",
+      "<b>Buying the level blindly</b> with a limit order, before seeing price hold.",
+      "<b>Calling a collapse a 'retest'.</b> If it slices through, it's a failed breakout.",
+      "<b>Stop exactly on the line,</b> where every small wick will hit it.",
+    ],
+    charts: [
+      { title: "Old ceiling becomes the floor", cap: "Price breaks out, then drifts back to the level it broke. It holds there and turns up. The entry comes on the green candle, with the stop a little under the level.", pts: [[0, 42], [10, 54.5], [16, 47], [26, 54.5], [32, 49], [38, 55.5], [41, 65], [47, 58], [49, 58.5], [63, 80]], seed: 61,
+        levels: [{ y: 56.5, t: "Resistance…", k: "res", to: 39 }, { y: 56.5, t: "…now support", k: "sup", from: 40, al: "r" }],
+        marks: [{ k: "note", i: 41, t: "Breakout", at: "hi" }, { k: "buy", i: 49, t: "Comes back, holds,\nturns up: buy" }] },
     ],
   },
 
-  tpt: {
+  donchian: {
     phases: [
-      { when: "Right now", sub: "Pick your corner", steps: [
-        { t: "Pick a grade and a topic", min: "15 min",
-          d: "Browse Teachers Pay Teachers best-sellers for one grade. Pick a topic you understand well: <b>fractions for grade 4, French verbs, reading comprehension, science vocab</b>.", go: [["Teachers Pay Teachers", "https://www.teacherspayteachers.com"]] },
-        { t: "Read what teachers want", min: "10 min", d: "Read reviews on top products. Teachers love <b>no-prep, print-and-go</b> and answer keys." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("daily", "Add the indicator <b>Donchian Channels</b> with length 20. The top line is the highest price of the last 20 days. Add a second one with length 10 for exits."),
+        { t: "Read the rules once", min: "5 min", d: "There are only two. Buy a close above the 20-day high. Sell a close below the 10-day low. There's nothing to interpret." },
+        paper,
       ] },
-      { when: "Today", sub: "Make your first pack", steps: [
-        { t: "Make a 5-page worksheet pack", min: "2 hrs",
-          d: "Clear instructions, a cover page, the worksheets, and an <b>answer key</b>. Use fonts and clip art you're allowed to use commercially.", go: [L.canva, ["Google Slides", "https://slides.google.com"]] },
-        { t: "Make a free 1-page sample", min: "20 min", d: "Free products get downloads, reviews and followers, which help your paid ones show up." },
+      { when: "How to use it", sub: "One check a day", steps: [
+        { t: "Entry: a close above the 20-day high", d: "When the daily candle closes above the top line, you buy. Yes, it feels like buying high. That's the system." },
+        { t: "Stop-loss and exit: the 10-day low", d: "A daily close below the lowest low of the last 10 days gets you out, win or lose. As price rises, that line rises behind it." },
+        { t: "Take every signal", d: "You can't know which breakout becomes the big trend. Skipping signals after a few losses is the usual way people miss the one that mattered." },
+        size,
       ] },
-      { when: "This week", sub: "Open your store", steps: [
-        { t: "Sign up as a seller", min: "20 min", d: "The <b>Basic</b> seller plan is free but keeps a smaller share of each sale; Premium costs a yearly fee and pays more. Sellers must be <b>18+</b>." },
-        { t: "Upload with a preview", min: "30 min", d: "Add a preview PDF showing 2 to 3 pages, a good title (grade + topic + type) and the right tags." },
-        { t: "Make one new resource a week", d: "TpT stores grow slowly but last. Resources can sell for years every back-to-school season." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid("TpT pays out monthly to PayPal or your bank once you pass the minimum.") },
     ],
-    pricing: [["Freebie", "1-page sample", "$0"], ["Worksheet pack", "5–10 pages + key", "$3–$6"], ["Unit bundle", "A full topic", "$10–$25"]],
-    pricenote: "Back-to-school (August–September) and January are the busiest months.",
+    look: [
+      "<b>A daily close outside the channel,</b> not a wick.",
+      "<b>A long quiet stretch before the breakout.</b> Trends that start from tight ranges tend to go further.",
+      "<b>Your losing streak limit.</b> Decide in advance how many losses in a row make you stop and review.",
+    ],
+    tips: [
+      "Size small. This system only works if you can sit through many small losses.",
+      "Log every trade. The pattern is lots of small red and a rare large green, or it isn't working.",
+      "Paper trade it across a few different coins to feel how rarely trends come.",
+    ],
     mistakes: [
-      "<b>No answer key.</b> Teachers will leave a bad review.",
-      "<b>Using clip art without a commercial licence.</b> Check the terms for every image.",
-      "<b>Mistakes in the content.</b> Teachers find every typo. Check twice.",
-      "<b>No free product.</b> Freebies are how new stores get found.",
+      "<b>Taking profit early</b> on the one trade that was meant to pay for the rest.",
+      "<b>Skipping the signal after three losses.</b>",
+      "<b>Adding your own opinion</b> to a system designed to have none.",
+    ],
+    charts: [
+      { title: "New high in, new low out", cap: "Price closes above the highest high of the recent past and the system buys. It holds through the trend and sells when price closes below the recent lowest low. Most signals don't turn into a trend like this one.", pts: [[0, 45], [10, 50], [18, 44], [26, 49], [30, 54], [46, 82], [52, 78], [57, 64], [63, 58]], don: 12, seed: 71,
+        marks: [{ k: "buy", i: "donUp", after: 26, t: "Closes above\nthe top line: buy" }, { k: "sell", i: "donDn", after: 47, t: "Closes below the\nbottom line: sell" }] },
     ],
   },
 
-  beats: {
+  trendline: {
     phases: [
-      { when: "Right now", sub: "Pick your best work", steps: [
-        { t: "Pick your 5 best beats", min: "20 min",
-          d: "Only beats that are <b>finished and mixed</b>. Only use samples you're allowed to use; uncleared samples can get your beats taken down.", go: [["BandLab (free)", "https://www.bandlab.com"]] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour"),
+        { t: "Draw the line", min: "10 min", d: "Find an uptrend. Use the <b>trend line</b> tool to join the first two clear lows, then extend the line to the right. Don't cut through candle bodies to make it fit." },
+        paper,
       ] },
-      { when: "Today", sub: "Upload", steps: [
-        { t: "Set up a beat store", min: "45 min",
-          d: "BeatStars lets you license the same beat to many artists. Set a <b>basic lease</b> (MP3), a <b>premium lease</b> (WAV) and an <b>exclusive</b> price. The free plan has upload limits.", go: [["BeatStars", "https://www.beatstars.com"]] },
-        { t: "Tag and title them well", min: "20 min", d: "Use the words artists search: genre, mood, \"type beat\" and BPM." },
+      { when: "How to use it", sub: "Wait for the third touch", steps: [
+        { t: "Wait for price to come back to the line", d: "Two touches let you draw a line. The <b>third touch</b> is the first one you can trade." },
+        { t: "Entry: a bounce you can see", d: "Buy after a candle closes green off the line, not on the touch itself." },
+        { t: "Stop-loss under the line", d: "A little below the line and below the low of the bounce. A <b>close</b> under the line means the trend is broken." },
+        { t: "Exit", d: "Sell near the previous high, or trail the stop up under the line as it rises." },
+        size,
       ] },
-      { when: "This week", sub: "Get heard", steps: [
-        { t: "Post 15-second previews", d: "TikTok, Instagram and YouTube Shorts. Show the beat playing with a visual.", go: [L.tiktok, L.youtube] },
-        { t: "Message artists who'd fit", d: "Find small artists in your style and send one beat, not a whole list.",
-          script: "Yo [name], your track [song] goes hard. I made a beat I think fits your sound: [link]. Free to try. If you want to record on it, leases are on my page. No pressure!" },
-        { t: "Upload new beats every week", d: "Your catalogue is the business. Every beat is another thing that can sell while you sleep, once people find you." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`BeatStars pays out to PayPal or your bank. ${UNDER18}`) },
     ],
-    pricing: [["Basic lease", "MP3, limited streams", "$20–$40"], ["Premium lease", "WAV + stems", "$50–$100"], ["Exclusive", "Full rights", "$200+"]],
-    pricenote: "It usually takes many uploads before the first sale. Post consistently.",
+    look: [
+      "<b>At least two clean touches</b> spaced well apart.",
+      "<b>A sensible angle.</b> Very steep lines break quickly.",
+      "<b>Wicks touching, bodies above.</b>",
+    ],
+    tips: [
+      "If you have to force the line to fit, it isn't there.",
+      "Lines on the daily chart matter more than lines on the 15-minute.",
+      "Each extra touch makes the line more obvious to everyone, and closer to breaking.",
+    ],
     mistakes: [
-      "<b>Uncleared samples.</b> They get beats taken down and cause disputes.",
-      "<b>Unmixed beats.</b> Artists pass on beats that sound unfinished.",
-      "<b>No tags.</b> Artists find beats by searching.",
-      "<b>Spamming links.</b> One fitting beat per artist works better.",
+      "<b>Redrawing the line after it breaks</b> so you can stay in.",
+      "<b>Buying the touch with no bounce.</b>",
+      "<b>Trading a line with only one real touch.</b>",
+    ],
+    charts: [
+      { title: "Third touch of a rising line", cap: "A line joins the first two lows of an uptrend. Price comes back to it a third time, bounces, and the entry comes on the green candle with a stop just under the line.", pts: [[0, 30], [8, 44], [14, 38], [24, 55], [32, 47], [42, 65], [50, 56], [60, 75], [63, 73]], seed: 81,
+        lines: [{ a: [8, 33], b: [62, 60] }],
+        marks: [{ k: "note", i: 14, t: "Touch 1", at: "lo" }, { k: "note", i: 32, t: "Touch 2", at: "lo" }, { k: "buy", i: 50, t: "Touch 3 and a\nbounce: buy" }] },
+      { title: "The line breaks", bad: true, cap: "Same line, but this time price closes underneath it. The trend that the trade depended on is over, and the stop takes you out.", pts: [[0, 30], [8, 44], [14, 38], [24, 55], [32, 47], [42, 65], [50, 56], [53, 57], [57, 48], [63, 40]], seed: 81,
+        lines: [{ a: [8, 33], b: [62, 60] }],
+        marks: [{ k: "out", i: 56, t: "Closes under the line:\nout" }] },
     ],
   },
 
-  resumetpl: {
+  swing: {
     phases: [
-      { when: "Right now", sub: "Pick who it's for", steps: [
-        { t: "Pick a job type", min: "15 min",
-          d: "Search Etsy for \"<b>resume template</b>\" plus a job: nurse, teacher, first job, software, student. Pick one where the top listings look dated.", go: [L.etsy] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour"),
+        { t: "Mark the staircase", min: "10 min", d: "Label each peak and each dip. In an uptrend every peak is a <b>higher high</b> and every dip is a <b>higher low</b>. If you can't see that pattern, there's nothing to trade." },
+        paper,
       ] },
-      { when: "Today", sub: "Design it", steps: [
-        { t: "Design a 1-page resume and cover letter", min: "1–2 hrs",
-          d: "Clean, easy to read, and <b>friendly to job-site scanners</b>: real text (not images), standard headings, no tables for key info. Fill it with realistic example content.", go: [L.canva, L.docs] },
-        { t: "Make copy links", min: "10 min",
-          d: "Canva: <b>Share → More → Template link</b>. Google Docs: share as view-only and change <b>/edit</b> to <b>/copy</b> in the link. Offer both if you can." },
-        { t: "Make listing images", min: "20 min", d: "Show the full page, a close-up, \"what's included\" and \"edit in Canva or Google Docs\"." },
+      { when: "How to use it", sub: "Buy the step, not the spike", steps: [
+        { t: "Wait for a dip", d: "After a new high, wait. Price needs to pull back and stop <b>above the previous low</b>." },
+        { t: "Entry: the dip turns up", d: "Buy when a candle closes green after the dip. That dip is now your higher low." },
+        { t: "Stop-loss under the dip", d: "If price falls below it, the staircase is broken and the reason for the trade is gone." },
+        { t: "Exit", d: "Sell at or just before the previous high. Or sell half there and trail the rest under each new higher low." },
+        size,
       ] },
-      { when: "This week", sub: "List it", steps: [
-        { t: "List it", min: "30 min", d: `${ETSY_FEES}`, go: [L.etsySell, L.gumroad] },
-        { t: "Post a \"resume glow-up\" video", d: "Before/after of a messy resume turned clean in your template. Post on TikTok and LinkedIn.", go: [L.tiktok, ["LinkedIn", "https://www.linkedin.com"]] },
-        { t: "Make 3 more designs", d: "Same buyer, different styles: modern, simple, bold." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`The platform delivers the file and pays out on a schedule. ${UNDER18}`) },
     ],
-    pricing: [["Resume", "1-page template", "$5–$9"], ["Resume + letter", "Matching cover letter", "$8–$14"], ["Career bundle", "Resume, letter, references page", "$12–$20"]],
-    pricenote: "Back-to-school and January (new-year job hunting) are the busy seasons.",
+    look: [
+      "<b>At least two higher highs and two higher lows</b> already on the chart.",
+      "<b>Pullbacks smaller and quieter</b> than the pushes up.",
+      "<b>Room to the last high.</b> You want the distance up to be at least twice the distance down to your stop.",
+    ],
+    tips: [
+      "Check the daily chart for direction and use the 4-hour only for timing.",
+      "If the reward isn't at least twice the risk, skip the trade.",
+      "A dip that goes below the last low changes everything. Stop and re-read the chart.",
+    ],
     mistakes: [
-      "<b>Fancy layouts scanners can't read.</b> Pretty but unreadable resumes get rejected.",
-      "<b>Copying another seller's design.</b> It's easy to spot and gets reported.",
-      "<b>No example text.</b> Buyers want to see how to fill it in.",
-      "<b>Image-only files.</b> Buyers must be able to edit the text.",
+      "<b>Buying the breakout to a new high</b> instead of the dip. Your stop is then far away.",
+      "<b>Calling it an uptrend after one green day.</b>",
+      "<b>Moving the stop lower</b> when price gets near it.",
+    ],
+    charts: [
+      { title: "Buying a higher low", cap: "A staircase of higher highs and higher lows. The entry is the dip that stops above the previous low and turns up. The stop sits under that dip, and the sale is planned near the last high.", pts: [[0, 30], [10, 48], [18, 40], [30, 60], [38, 51], [50, 72], [56, 64], [63, 71]], seed: 91,
+        levels: [{ y: 48, t: "Stop", k: "stop", from: 34, to: 50, al: "r" }, { y: 61.5, t: "Sell near the last high", k: "tgt", from: 31, to: 43, al: "r" }],
+        marks: [{ k: "note", i: 10, t: "Higher high", at: "hi" }, { k: "note", i: 18, t: "Higher low", at: "lo" }, { k: "buy", i: 39, t: "Higher low\nturns up: buy" }] },
     ],
   },
 
-  /* ======================= CONTENT ======================= */
-
-  faceless: {
+  range: {
     phases: [
-      { when: "Right now", sub: "Pick your page", steps: [
-        { t: "Choose one niche", min: "10 min",
-          d: "Pick something people save and share: <b>money tips, study hacks, AI tools, gaming clips you made, motivational quotes, phone tricks</b>. One niche only, so TikTok knows who to show it to." },
-        { t: "Set up the account", min: "10 min",
-          d: "New account with a clear name and bio that says what people get (\"Daily AI tools that save you hours\"). Switch to a <b>Business or Creator account</b> to see stats.", go: [L.tiktok] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour"),
+        { t: "Draw the box", min: "10 min", d: "Find a stretch where price has bounced between the same two prices. Draw a line on the lows (<b>support</b>) and one on the highs (<b>resistance</b>). You need at least two touches on each side." },
+        paper,
       ] },
-      { when: "Today", sub: "Post your first 3", steps: [
-        { t: "Make 3 videos without your face", min: "45 min",
-          d: "Use <b>screen recordings, text on screen, stock clips or slideshows</b> with a voiceover or trending sound. Only use clips and music you're allowed to use. CapCut has free stock footage and sounds.", go: [L.capcut, L.pexels] },
-        { t: "Hook in the first second", min: "10 min",
-          d: "Start with the payoff: <b>\"This free app writes your essay outline in 10 seconds.\"</b> Then show it." },
+      { when: "How to use it", sub: "Edges only", steps: [
+        { t: "Entry: near the floor, after it holds", d: "Wait for price to reach support and print a candle that closes back up. Buy that, not the first touch." },
+        { t: "Stop-loss just outside the box", d: "A little below support. If price closes out there, the range is over." },
+        { t: "Exit near the ceiling", d: "Sell a bit before resistance. Price often turns just short of it." },
+        { t: "Do nothing in the middle", d: "In the middle of the box you're as far from your stop as from your target. There's no trade there." },
+        size,
       ] },
-      { when: "This week", sub: "Grow it", steps: [
-        { t: "Post 1 to 3 times a day", d: "Same times every day. Keep what gets views and drop what doesn't. Check your stats every 3 days." },
-        { t: "Add a way to earn", d: "Once you get steady views, add <b>affiliate links</b> for apps and online tools you actually use, or your own digital product. Put them in a free link-in-bio page. Say clearly that it's an affiliate link.", go: [L.linktree] },
-        { t: "Sell shoutouts", d: "At a few thousand followers, other pages and small apps will pay for a mention. DM pages in your niche with your stats.",
-          script: "Hey! I run [page], a [niche] page with [X] followers and about [Y] views per video. I do paid shoutouts for apps and pages that fit my audience: $[price] for one video. Want me to send examples?" },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Affiliate programs pay out monthly to PayPal or your bank. For shoutouts, ask for payment <b>before</b> you post. ${UNDER18}`) },
     ],
-    pricing: [["Affiliate link", "Per sale or sign-up", "$1–$50"], ["Shoutout", "One post or story", "$10–$50 to start"], ["Creator Rewards", "18+, 10k followers", "Varies"]],
-    pricenote: "Shoutout prices go up with your average views, not your follower count.",
+    look: [
+      "<b>A flat market.</b> The 50-period average going sideways is a good sign of one.",
+      "<b>A box tall enough</b> that the move from floor to ceiling is several times your fees.",
+      "<b>Clean reactions at both edges</b> at least twice each.",
+    ],
+    tips: [
+      "Ranges are most reliable on their second and third swings and get weaker after that.",
+      "Volume drying up inside the box is normal. Volume surging at an edge is a warning.",
+      "When the box breaks, stop range trading. Don't try to fade the breakout.",
+    ],
     mistakes: [
-      "<b>Switching niches.</b> Pick one and stick to it for 30 days.",
-      "<b>Using clips you don't own.</b> Reposting other people's videos gets pages banned.",
-      "<b>Hiding affiliate links.</b> Always say when you earn from a link.",
-      "<b>Quitting at day 10.</b> Most pages take weeks before one video takes off.",
+      "<b>Buying in the middle</b> out of boredom.",
+      "<b>Widening the box</b> after it breaks so you don't have to take the loss.",
+      "<b>Range trading in a strong trend.</b>",
+    ],
+    charts: [
+      { title: "Floor to ceiling", cap: "Price bounces between a floor and a ceiling. The entry is near the floor after it holds, the exit is just under the ceiling, and the stop sits just below the box.", pts: [[0, 50], [6, 61], [14, 43], [22, 61], [30, 43], [38, 61], [46, 43], [54, 61], [63, 47]], seed: 101,
+        levels: [{ y: 63.5, t: "Resistance (ceiling)", k: "res" }, { y: 40.5, t: "Support (floor)", k: "sup" }],
+        marks: [{ k: "buy", i: 31, t: "Buy near the floor", dy: 14 }, { k: "sell", i: 38, t: "Sell near the ceiling" }] },
+      { title: "The box breaks", bad: true, cap: "Every range ends. Here price drops through the floor and keeps going. The stop just outside the box turns what could be a big loss into a small one.", pts: [[0, 50], [6, 61], [14, 43], [22, 61], [30, 43], [38, 61], [46, 43], [50, 47], [55, 35], [63, 27]], seed: 101,
+        levels: [{ y: 63.5, t: "Resistance", k: "res", to: 50 }, { y: 40.5, t: "Support", k: "sup", to: 52 }],
+        marks: [{ k: "buy", i: 47, t: "Buy near\nthe floor…", dx: -24 }, { k: "out", i: 53, t: "Floor breaks:\nstopped out", dx: 26 }] },
     ],
   },
 
-  ytfaceless: {
+  rsi: {
     phases: [
-      { when: "Right now", sub: "Pick a topic with legs", steps: [
-        { t: "Pick a topic for 50 videos", min: "15 min",
-          d: "Good faceless topics: <b>explainers (history, science, money), tutorials (apps, games, Excel), top-10 lists, story narration, study-with-me</b>. If you can't list 20 video ideas in 10 minutes, pick another topic." },
-        { t: "Study 3 channels in that topic", min: "15 min", d: "Look at their most-viewed videos. Note the titles and thumbnails. Don't copy them; learn what people click.", go: [L.youtube] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour", "Add the indicator <b>RSI</b> (Relative Strength Index) and leave it on 14. It shows up as a line under the chart with marks at 30 and 70."),
+        { t: "Check the bigger picture", min: "5 min", d: "Switch to the daily chart. Is price flat or rising overall? Good. Is it in a clear downtrend? Then this strategy is working against you." },
+        paper,
       ] },
-      { when: "Today", sub: "Make video 1", steps: [
-        { t: "Write a script", min: "30 min", d: "Open with the payoff in the first 10 seconds. Aim for <b>5 to 8 minutes</b>. Write it yourself; AI can help outline.", go: [L.docs] },
-        { t: "Record your voice and footage", min: "1 hr",
-          d: "Record the voiceover on your phone in a quiet room. Add screen recordings, slides, or free stock clips. <b>Reused clips from other channels won't get you paid</b>: YouTube rejects \"reused content\".", go: [L.capcut, L.pexels, L.audacity] },
-        { t: "Make a thumbnail and title", min: "20 min", d: "3 words or fewer on the thumbnail, big and bright. Title = the promise of the video.", go: [L.canva] },
+      { when: "How to use it", sub: "Buy the turn, not the dip", steps: [
+        { t: "Wait for RSI to drop under 30", d: "That's 'oversold'. It's a heads-up, not a signal. Do nothing yet." },
+        { t: "Entry: RSI crosses back above 30", d: "Buy when RSI climbs back <b>above 30</b> and the candle closes. Price has stopped falling and started to turn." },
+        { t: "Stop-loss under the low", d: "Just below the lowest price of the drop." },
+        { t: "Exit", d: "Many people sell when RSI gets back to around 50 to 60, or at the nearest resistance level." },
+        size,
       ] },
-      { when: "This week", sub: "Build the library", steps: [
-        { t: "Upload 2 to 3 videos a week", d: "Every video you upload can get found in search for years. That's what makes it feel like it runs by itself later." },
-        { t: "Post Shorts from each video", d: "Cut 2 to 3 short clips per long video. Shorts bring new subscribers fast." },
-        { t: "Add affiliate links early", d: "You don't need ad money to start earning. Link the tools you show in your description and say they're affiliate links." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Once you join the YouTube Partner Program, AdSense pays you monthly. Affiliate programs pay separately. ${UNDER18}`) },
     ],
-    pricing: [["Affiliate links", "Tools in your description", "$1–$50 per sale"], ["Ad revenue", "After 1,000 subs + 4,000 hours", "Varies a lot by topic"], ["Sponsors", "A mention in one video", "$50+ once you have views"]],
-    pricenote: "Money and tech topics pay far more per view than gaming or entertainment.",
+    look: [
+      "<b>RSI under 30 and then back above it.</b>",
+      "<b>A support level nearby.</b> Oversold at a known floor is much stronger than oversold in thin air.",
+      "<b>A flat or rising daily chart.</b>",
+    ],
+    tips: [
+      "In strong uptrends RSI may only fall to 40 before bouncing. In strong downtrends it can stay under 30 for a long time.",
+      "The reading on a 4-hour or daily chart matters far more than on a 5-minute chart.",
+      "Pair it with a level. RSI tells you how stretched price is, the level tells you where.",
+    ],
     mistakes: [
-      "<b>Reuploading other people's clips.</b> No monetisation, and possible strikes.",
-      "<b>AI voice + AI script with no effort.</b> YouTube and viewers both reject it.",
-      "<b>Giving up at video 10.</b> Most channels need 30 to 50 videos before one takes off.",
-      "<b>Bad audio.</b> People click away from echo in the first 5 seconds.",
+      "<b>Buying the moment RSI touches 30.</b> It can keep falling to 10.",
+      "<b>Using it against a clear downtrend.</b>",
+      "<b>No stop</b> because 'it's already oversold'.",
+    ],
+    charts: [
+      { title: "Oversold, then the turn", cap: "Price drops and RSI falls under 30. The entry isn't the drop. It's the candle where RSI climbs back above 30, with a stop under the low.", pts: [[0, 62], [12, 66], [24, 41], [27, 39], [34, 50], [46, 58], [63, 60]], seed: 111, noise: 1, panel: "rsi",
+        marks: [{ k: "buy", i: "rsiLo", after: 20, t: "RSI back above 30: buy" }] },
+      { title: "Oversold in a downtrend", bad: true, cap: "In a real downtrend, RSI can dip under 30 again and again while price keeps making new lows. Each 'oversold' bounce is small and the next drop is bigger.", pts: [[0, 82], [14, 60], [18, 64], [32, 42], [36, 46], [50, 28], [54, 31], [63, 22]], seed: 112, noise: 1, panel: "rsi",
+        marks: [{ k: "buy", i: "rsiLo", after: 8, t: "RSI back above 30…" }, { k: "out", i: 30, t: "…price keeps falling", dx: 34 }] },
     ],
   },
 
-  newsletter: {
+  rsidiv: {
     phases: [
-      { when: "Right now", sub: "Pick your topic", steps: [
-        { t: "Pick a narrow topic", min: "15 min",
-          d: "Something you'd happily read about every week: <b>AI tools for students, cheap travel deals from your city, new indie games, sneaker drops, side hustle news</b>. Narrow topics grow faster and sponsors pay more for them." },
-        { t: "Name it", min: "10 min", d: "Short and clear: \"<b>The Weekly Drop</b>\", \"<b>AI for Class</b>\"." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour", "Add the indicator <b>RSI</b> and leave it on 14."),
+        { t: "Learn to compare lows", min: "10 min", d: "Find two lows in price, one after the other. Then look straight down at RSI under each one. You're comparing <b>the direction of the two lows</b> on price with the direction on RSI." },
+        paper,
       ] },
-      { when: "Today", sub: "Launch it", steps: [
-        { t: "Set up a free newsletter", min: "20 min",
-          d: "beehiiv and Substack are free to start. beehiiv has a built-in ad network once you grow; Substack lets you charge for subscriptions.", go: [["beehiiv", "https://www.beehiiv.com"], ["Substack", "https://substack.com"]] },
-        { t: "Write issue #1", min: "1 hr", d: "Same format every week: <b>3 to 5 short items</b>, each with one line of why it matters. Readable in 3 minutes." },
+      { when: "How to use it", sub: "Mismatch first, then confirmation", steps: [
+        { t: "Spot the divergence", d: "Price makes a <b>lower low</b>. RSI at that moment makes a <b>higher low</b>. Draw a line across each pair to be sure." },
+        { t: "Entry: wait for price to turn", d: "Buy only after price confirms: a strong green candle, or a close above the small peak between the two lows." },
+        { t: "Stop-loss under the second low", d: "If price makes yet another low, the divergence failed." },
+        { t: "Exit", d: "First target is the peak between the two lows. Next is the nearest resistance above it." },
+        size,
       ] },
-      { when: "This week", sub: "Get readers", steps: [
-        { t: "Share it in 3 places", d: "TikTok tips with \"I send these every week, link in bio\", relevant Reddit and Discord communities (check their rules), and friends who'd care.", go: [L.tiktok, L.reddit] },
-        { t: "Send every week, same day", d: "Consistency is what builds the list. Missing weeks kills it." },
-        { t: "Pitch your first sponsor at ~1,000 readers", d: "Small brands and apps in your niche will pay for a short ad. Share your open rate, it matters more than list size.",
-          script: "Hi [name], I run [newsletter], a weekly email about [topic] read by [X] people ([Y]% open rate). Your [product] is a great fit for my readers. I offer one sponsored spot per issue for $[price]. Want me to send the details?" },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Sponsors pay you directly (invoice before the issue goes out). beehiiv and Substack pay platform earnings monthly. ${UNDER18}`) },
     ],
-    pricing: [["Affiliate links", "Tools you mention", "Per sale"], ["Sponsor spot", "One ad in one issue", "$25–$100 per 1,000 readers"], ["Paid tier", "Bonus issues for subscribers", "$3–$8/month"]],
-    pricenote: "Sponsor rates depend on how many people open your emails, not just how many signed up.",
+    look: [
+      "<b>Two clear lows</b> a decent distance apart, not two neighbouring candles.",
+      "<b>The first low with RSI under or near 30.</b>",
+      "<b>A support level</b> around the second low.",
+    ],
+    tips: [
+      "Daily and 4-hour divergences are worth much more than ones on tiny timeframes.",
+      "A divergence shows a move is tiring. Treat it as a reason to watch, and price turning as the reason to act.",
+      "The same idea works upside down at tops (higher high in price, lower high in RSI) as a warning to take profit.",
+    ],
     mistakes: [
-      "<b>A topic that's too broad.</b> \"Tech news\" competes with giant newsletters.",
-      "<b>Buying email lists.</b> It's against the rules and wrecks your delivery.",
-      "<b>Skipping weeks.</b> Readers forget you and unsubscribe.",
-      "<b>Hiding sponsored content.</b> Always label ads as sponsored.",
+      "<b>Buying the second low itself</b> with no confirmation.",
+      "<b>Seeing divergence everywhere.</b> If you have to squint, it's not one.",
+      "<b>Fighting a strong trend</b> on one divergence.",
+    ],
+    charts: [
+      { title: "Lower low in price, higher low in RSI", cap: "Price falls to a new low, but RSI bottoms higher than it did the first time. The two dashed lines point in opposite directions. The entry comes only after price turns up.", pts: [[0, 72], [8, 68], [20, 42], [30, 53], [42, 39], [50, 52], [63, 64]], seed: 121, noise: 0.9, panel: "rsi", div: [20, 42],
+        marks: [{ k: "buy", i: 45, t: "Price turns up: buy" }] },
     ],
   },
 
-  affblog: {
+  macd: {
     phases: [
-      { when: "Right now", sub: "Pick your niche", steps: [
-        { t: "Pick a niche with products to review", min: "20 min",
-          d: "You need products people compare before buying: <b>desk setups, study gadgets, beginner cameras, gaming accessories, home office, pet tech</b>. Pick something you know or love." },
-        { t: "Find 10 \"best X for Y\" searches", min: "10 min", d: "Type \"best [product] for\" into Google and note the suggestions. Each is a future post: \"best headphones for studying\"." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("daily", "Add the indicator <b>MACD</b> with the default settings (12, 26, 9). You get two lines and a row of bars under the chart."),
+        { t: "Learn the three parts", min: "5 min", d: "The <b>MACD line</b> is fast. The <b>signal line</b> is its slower average. The bars show the gap between them. The <b>zero line</b> in the middle separates rising momentum from falling." },
+        paper,
       ] },
-      { when: "Today", sub: "Set up the site", steps: [
-        { t: "Buy a domain and set up the site", min: "1 hr",
-          d: "A domain costs about $12 a year. A free WordPress.com site or a simple builder works to start; you can move later.", go: [["WordPress.com", "https://wordpress.com"], L.carrd] },
-        { t: "Write your first post", min: "1–2 hrs",
-          d: "\"Best X for Y\": compare 3 to 5 products honestly, with who each is for and real pros and cons. <b>Only recommend things you'd actually tell a friend to buy.</b>" },
+      { when: "How to use it", sub: "Follow the crosses", steps: [
+        { t: "Entry: MACD crosses above its signal line", d: "Wait for the candle to close with the MACD line above the signal line. The bars flip from below zero to above." },
+        { t: "Stop-loss under the recent low", d: "Below the lowest price just before the cross." },
+        { t: "Exit: MACD crosses back below", d: "When the MACD line closes back under the signal line, you sell." },
+        size,
       ] },
-      { when: "This week", sub: "Join programs and publish", steps: [
-        { t: "Join affiliate programs", min: "30 min",
-          d: "Amazon Associates is the easiest (it needs 3 sales within 180 days or the account closes). Many brands have their own programs on Impact or ShareASale. Most are <b>18+</b>.", go: [L.associates, ["Impact", "https://impact.com"]] },
-        { t: "Add a disclosure", d: "Put \"I may earn a commission from links on this page\" at the top of every post. It's required." },
-        { t: "Publish 2 posts a week", d: "Google takes months to trust a new site. Sites with 30+ helpful posts start getting steady traffic, and old posts keep earning." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Affiliate programs pay monthly, usually 60 days after the sale, to your bank or PayPal. ${UNDER18}`) },
     ],
-    pricing: [["Amazon link", "Commission per sale", "1–10% of the price"], ["Brand program", "Per sale or sign-up", "$5–$100"], ["Display ads", "Once you have traffic", "Per 1,000 visitors"]],
-    pricenote: "Software and service programs often pay much more per sale than physical products.",
+    look: [
+      "<b>A cross below the zero line after a fall.</b> Those tend to carry more weight.",
+      "<b>Bars shrinking before the cross.</b> That's momentum fading ahead of the turn.",
+      "<b>Price agreeing:</b> a higher low or a break of a small resistance.",
+    ],
+    tips: [
+      "Don't change the default settings to make old trades look better. That's curve-fitting.",
+      "In a flat market, switch MACD off in your head. It will cross constantly.",
+      "Use it with a trend filter, like only taking buy crosses while price is above its 200-day average.",
+    ],
     mistakes: [
-      "<b>Fake reviews.</b> Readers and Google both punish them.",
-      "<b>No disclosure.</b> It's required by law in many places and by every program.",
-      "<b>Pure AI posts.</b> Google ranks helpful, first-hand content.",
-      "<b>Expecting traffic in month one.</b> Plan for 3 to 6 months.",
+      "<b>Acting before the candle closes.</b> Crosses often un-cross.",
+      "<b>Taking every cross</b> in a sideways market.",
+      "<b>Treating it as a prediction.</b> It describes what already happened.",
+    ],
+    charts: [
+      { title: "Cross up, cross down", cap: "After a fall, the MACD line crosses above its signal line and the bars turn positive: the buy. Later it crosses back below: the sell. Both come a little after the actual turn in price.", pts: [[0, 56], [14, 41], [20, 38], [38, 62], [46, 64], [63, 46]], seed: 131, panel: "macd",
+        marks: [{ k: "buy", i: "macdUp", after: 14, t: "MACD crosses above\nits signal: buy" }, { k: "sell", i: "macdDn", after: 34, t: "Crosses below: sell" }] },
     ],
   },
 
-  pinaff: {
+  bbands: {
     phases: [
-      { when: "Right now", sub: "Set up", steps: [
-        { t: "Make a Pinterest business account", min: "10 min", d: "Free. It gives you stats and lets you claim a website later.", go: [L.pinBiz] },
-        { t: "Pick a niche people shop on Pinterest", min: "10 min", d: "<b>Home decor, fashion, beauty, kitchen gadgets, kids' rooms, desk setups</b>. These are what people save and buy." },
-        { t: "Join an affiliate program", min: "10 min",
-          d: "Start with a program that allows Pinterest links. Some don't allow direct links, so read each program's rules. Most need you to be <b>18+</b>.", go: [L.associates, ["Etsy affiliates (Awin)", "https://www.etsy.com/affiliates"]] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour", "Add the indicator <b>Bollinger Bands</b> with the default settings (20, 2)."),
+        { t: "Check the market is calm", min: "5 min", d: "The bands should be running roughly <b>sideways</b>, not pointing steeply up or down. This is a strategy for flat markets only." },
+        paper,
       ] },
-      { when: "Today", sub: "Make your first pins", steps: [
-        { t: "Design 5 tall pins", min: "45 min", d: "<b>1000 × 1500 px</b>. A clear product image (use the brand's official images where allowed) and a short title like \"5 Desk Gadgets Under $30\".", go: [L.canva] },
-        { t: "Write keyword titles", min: "15 min", d: "Pinterest works like a search engine. Use the words people type: \"small bedroom ideas\", \"aesthetic desk setup\"." },
+      { when: "How to use it", sub: "Stretch, then snap back", steps: [
+        { t: "Wait for a close outside the lower band", d: "Price has stretched unusually far from its average. That's the setup, not the entry." },
+        { t: "Entry: the next candle closes back inside", d: "Buy when a candle closes back <b>inside</b> the band. That shows the stretch is ending." },
+        { t: "Stop-loss under the low", d: "Just below the lowest point of the stretch." },
+        { t: "Exit at the middle line", d: "The middle line is the 20-period average. That's the target. Taking it there keeps the trade short." },
+        size,
       ] },
-      { when: "This week", sub: "Build the machine", steps: [
-        { t: "Post 3 to 5 pins a day", d: "Schedule them all at once with Pinterest's free scheduler. Pins can keep getting clicks for months." },
-        { t: "Add a disclosure", d: "Add \"#affiliate\" or \"I earn from qualifying purchases\" to each pin description." },
-        { t: "Double down on winners", d: "After 3 weeks, check which pins get clicks. Make 5 new designs of the winners." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Affiliate programs pay monthly to your bank or PayPal. ${UNDER18}`) },
     ],
-    pricing: [["Product link", "Commission per sale", "1–10%"], ["Digital product link", "Higher commissions", "20–50%"], ["Your own product", "Link your own templates", "100% minus fees"]],
-    pricenote: "Pinterest is a slow build. Most accounts see real traffic after 2 to 3 months of daily pins.",
+    look: [
+      "<b>Flat bands and a flat middle line.</b>",
+      "<b>A close outside the band,</b> then a close back inside.",
+      "<b>A support level</b> near the lower band.",
+    ],
+    tips: [
+      "If the bands are widening fast, a trend is starting. Stand aside.",
+      "RSI under 30 at the same time makes the setup stronger.",
+      "The target is the middle line. Don't hold out for the far band.",
+    ],
     mistakes: [
-      "<b>Breaking program rules.</b> Some don't allow direct links on Pinterest.",
-      "<b>No disclosure.</b> Always say it's an affiliate link.",
-      "<b>Square images.</b> Tall pins get far more space in the feed.",
-      "<b>Stopping after a week.</b> Pinterest rewards accounts that pin daily for months.",
+      "<b>Buying every touch of the lower band in a downtrend.</b>",
+      "<b>Entering while price is still outside the band.</b>",
+      "<b>Thinking the bands are walls.</b> They're only a measure of what's normal lately.",
+    ],
+    charts: [
+      { title: "Snap back to the middle", cap: "In a calm market, price closes outside the lower band, then back inside. The entry is that close back inside, and the target is the middle line.", pts: [[0, 50], [10, 54], [16, 50], [22, 53], [27, 45], [29, 45.5], [36, 51], [44, 53], [50, 55], [56, 51], [63, 50]], bb: 20, seed: 141, noise: 0.8,
+        marks: [{ k: "buy", i: "bbLo", after: 22, t: "Stretches outside the band,\nthen closes back in: buy" }, { k: "note", i: 36, t: "Sell at the middle line", at: "hi" }] },
+      { title: "Walking the band", bad: true, cap: "In a strong downtrend, price hugs the lower band and keeps closing outside it. Each 'stretch' is followed by another one lower. This strategy doesn't belong here.", pts: [[0, 62], [18, 60], [24, 52], [40, 38], [63, 20]], bb: 20, seed: 142,
+        marks: [{ k: "buy", i: "bbLo", after: 18, t: "Outside the band…" }, { k: "out", i: 36, t: "…and it just keeps going", dx: 34 }] },
     ],
   },
 
-  community: {
+  squeeze: {
     phases: [
-      { when: "Right now", sub: "Pick your people", steps: [
-        { t: "Pick a group you already belong to", min: "15 min",
-          d: "People pay to be around others like them: <b>beginner investors, students studying for one exam, a game's ranked players, new runners, Etsy sellers</b>. You need to know the topic." },
-        { t: "Decide what members get", min: "10 min", d: "One clear reason to join: <b>weekly challenges, daily tips, accountability check-ins, feedback on work</b>." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("daily", "Add <b>Bollinger Bands</b> (20, 2). Optionally add <b>Bollinger Band Width</b>, which draws how far apart the bands are as a single line."),
+        { t: "Find a squeeze", min: "10 min", d: "Look for the bands pinching closer than they've been for months. Price will be drifting sideways in small candles." },
+        paper,
       ] },
-      { when: "Today", sub: "Set it up", steps: [
-        { t: "Set up a free Discord or Whop", min: "30 min",
-          d: "Discord is free; you can add paid roles later. Whop is free to start and handles payments for you for a small cut.", go: [["Discord", "https://discord.com"], ["Whop", "https://whop.com"]] },
-        { t: "Create 4 channels", min: "15 min", d: "<b>#start-here, #wins, #weekly-challenge, #questions</b>. Fewer channels keep it from feeling empty." },
-        { t: "Invite 10 people for free", min: "15 min", d: "Friends, people who comment on your posts, people in public groups who ask good questions.",
-          script: "Hey! I'm starting a small group for [people] to [goal]. Weekly challenges and check-ins, totally free for the first members. Want an invite?" },
+      { when: "How to use it", sub: "Wait for the direction", steps: [
+        { t: "Don't guess the direction", d: "During the squeeze, do nothing. You have no idea which way it will go." },
+        { t: "Entry: a close outside the upper band", d: "Buy when a candle <b>closes</b> above the upper band with volume picking up. (A close below the lower band is the bearish version. On spot, that just means stay out.)" },
+        { t: "Stop-loss at the middle line", d: "A close back under the middle line means the move failed." },
+        { t: "Exit", d: "Trail your stop under the middle line as it rises, and sell when price closes below it." },
+        size,
       ] },
-      { when: "This week", sub: "Make it worth paying for", steps: [
-        { t: "Show up every day", d: "Post one prompt or tip a day and reply to everyone. The first members only stay if it's active." },
-        { t: "Add a paid tier after a few weeks", d: "Keep a free area and add a paid one with the best stuff. Founding members can get a lower price for life." },
-        { t: "Collect wins", d: "Screenshot member wins (with permission). That's your best advertising." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Whop or Discord pays out monthly. ${UNDER18}`) },
     ],
-    pricing: [["Free tier", "Public channels", "$0"], ["Member", "Challenges + private channels", "$5–$15/month"], ["Founding member", "Lifetime price lock", "$3–$9/month"]],
-    pricenote: "50 members at $10 a month is $500 a month, but getting to 50 paying members takes most people months.",
+    look: [
+      "<b>The tightest bands in months.</b>",
+      "<b>A decisive close outside the band,</b> not a wick.",
+      "<b>Volume rising</b> on the breakout candle.",
+    ],
+    tips: [
+      "Watch out for the head fake: a quick poke one way, then the real move the other way. Waiting for a daily close filters many of them.",
+      "Longer squeezes tend to lead to bigger moves.",
+      "Have your alert set on both bands so you're not staring at a flat chart for days.",
+    ],
     mistakes: [
-      "<b>Charging on day one.</b> Prove value for free first.",
-      "<b>Too many channels.</b> 20 empty channels feel dead.",
-      "<b>Disappearing.</b> A community without its host fades fast.",
-      "<b>Promising income.</b> Never promise members they'll make money.",
+      "<b>Entering inside the squeeze</b> on a hunch.",
+      "<b>Trading the first wick</b> outside the band.",
+      "<b>No stop</b> because the move 'has to' be big.",
+    ],
+    charts: [
+      { title: "Tight bands, then expansion", cap: "The bands pinch together while price goes quiet. Then a candle closes outside the upper band and the bands open up. The entry is that close, with the stop at the middle line.", pts: [[0, 50], [8, 58], [14, 44], [20, 54], [26, 48], [30, 51], [44, 50.5], [47, 56], [63, 80]], bb: 20, seed: 151, noise: 0.7,
+        zones: [{ from: 31, to: 44, t: "Squeeze" }],
+        marks: [{ k: "buy", i: "bbHi", after: 44, t: "Closes outside the\nupper band: buy" }] },
     ],
   },
 
-  podcast: {
+  fib: {
     phases: [
-      { when: "Right now", sub: "Pick the show", steps: [
-        { t: "Pick a narrow topic", min: "15 min",
-          d: "A topic you could talk about for 50 episodes: <b>one game, one sports team, true stories from history, money for students, anime reviews</b>. No face needed." },
-        { t: "Plan 5 episode titles", min: "10 min", d: "Titles people would search: \"<b>Is [game] worth playing in 2026?</b>\"." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour"),
+        { t: "Draw the tool on a clear run", min: "10 min", d: "Pick the <b>Fib Retracement</b> tool. Click the low where a strong run started, then the high where it stopped. Lines appear at 38.2%, 50% and 61.8% of the way back down." },
+        paper,
       ] },
-      { when: "Today", sub: "Record episode 1", steps: [
-        { t: "Record on your phone", min: "45 min",
-          d: "A quiet room with soft things around you (a closet works). Hold the phone a hand's width from your mouth. Aim for <b>15 to 30 minutes</b>.", go: [L.audacity] },
-        { t: "Make cover art", min: "20 min", d: "Square, 3000 × 3000 px, show name readable at a tiny size.", go: [L.canva] },
-        { t: "Upload for free", min: "15 min", d: "Spotify for Creators hosts podcasts free and sends your show to other apps too.", go: [["Spotify for Creators", "https://creators.spotify.com"]] },
+      { when: "How to use it", sub: "A zone to watch, not a price to buy", steps: [
+        { t: "Wait for the pullback to reach the zone", d: "The area between the <b>50% and 61.8%</b> lines is the classic place where pullbacks in a healthy trend slow down." },
+        { t: "Entry: price turns in the zone", d: "Buy only after a candle closes green there. The lines tell you where to look. The candle tells you when." },
+        { t: "Stop-loss below the 61.8% line", d: "Or more safely below the start of the run. Under that, the run has been fully undone." },
+        { t: "Exit", d: "First target is the old high. If you're trailing, move the stop up under each new higher low." },
+        size,
       ] },
-      { when: "This week", sub: "Grow it", steps: [
-        { t: "Post clips", d: "Cut 3 short clips per episode for TikTok and Shorts with captions. That's where new listeners come from.", go: [L.capcut, L.tiktok] },
-        { t: "Release on the same day every week", d: "Old episodes keep getting found as your library grows." },
-        { t: "Pitch sponsors at a few hundred downloads per episode",
-          script: "Hi [name], I host [show], a weekly podcast about [topic] with about [X] downloads per episode. My listeners are [who]. I'd love to read a short ad for [product]. Here are my stats: [link]. Interested?" },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Sponsors pay you directly. Platform payouts go to your bank monthly once you qualify. ${UNDER18}`) },
     ],
-    pricing: [["Affiliate code", "Listeners use your link", "Per sale"], ["Sponsor read", "60-second ad", "$15–$25 per 1,000 downloads"], ["Listener support", "Paid bonus episodes", "$3–$5/month"]],
-    pricenote: "Most podcasts earn little in year one. Clips on TikTok are how small shows grow.",
+    look: [
+      "<b>A strong, obvious run</b> to draw from. If you're unsure where it starts, there isn't one.",
+      "<b>A Fib line that lines up with something else:</b> an old level, a moving average, a trendline.",
+      "<b>A slow, quiet pullback.</b>",
+    ],
+    tips: [
+      "A line on its own is weak. Two reasons at the same price are much better than one.",
+      "A shallow pullback to only 38.2% usually means a very strong trend.",
+      "Draw from wick to wick, and be consistent about it.",
+    ],
     mistakes: [
-      "<b>Stopping before episode 10.</b> That's where most podcasts die.",
-      "<b>Echo.</b> Record in a small room with soft things around you.",
-      "<b>Using music you don't own.</b> Use free-licence music only.",
-      "<b>A topic that's too broad.</b> Narrow shows get found.",
+      "<b>Placing blind buy orders at every line.</b>",
+      "<b>Redrawing until a line fits</b> where price bounced.",
+      "<b>Using it in a sideways market,</b> where there's no run to measure.",
+    ],
+    charts: [
+      { title: "Pullback into the 50 to 61.8% zone", cap: "After a strong run, price gives back about half of it, slows down between the 50% and 61.8% lines and turns up. The entry is the green candle in the zone, with the stop under the 61.8% line.", pts: [[0, 30], [6, 28], [26, 70], [36, 48], [40, 49.5], [63, 82]], seed: 161,
+        levels: [{ y: 54, t: "38.2%", k: "mid", from: 22 }, { y: 49, t: "50%", k: "mid", from: 22 }, { y: 44, t: "61.8%", k: "mid", from: 22 }],
+        lines: [{ a: [6, 27], b: [26, 71] }],
+        marks: [{ k: "note", i: 16, t: "The run", at: "hi" }, { k: "buy", i: 38, t: "Turns up in the\nzone: buy" }] },
     ],
   },
 
-  /* ======================= ONLINE STORES ======================= */
-
-  pod: {
+  vwap: {
     phases: [
-      { when: "Right now", sub: "Pick your fans", steps: [
-        { t: "Pick a niche with proud or funny fans", min: "15 min",
-          d: "People buy shirts that say who they are: <b>nurses, teachers, gamers, dog breeds, fishing, gym, a specific hobby</b>. Search Etsy for \"[niche] shirt\" and look at best-sellers.", go: [L.etsy] },
-        { t: "Avoid anything trademarked", min: "5 min", d: "No team names, brands, characters, song lyrics or celebrity names. Those get removed and can get you sued." },
+      { when: "Get started", sub: "About 30 minutes", steps: [
+        chart("5-minute", "Add the indicator <b>VWAP</b>. It resets every day and shows the average price paid today, weighted by volume."),
+        { t: "Read the honest numbers first", min: "5 min", d: "Day trading is the style where the most people lose. Every trade pays fees, and small wins disappear fast. Plan to spend weeks on <b>paper trading only</b>." },
+        paper,
       ] },
-      { when: "Today", sub: "Design and connect", steps: [
-        { t: "Design 5 text-based shirts", min: "1 hr",
-          d: "Text designs are easiest and sell well. Transparent PNG, <b>4500 × 5400 px</b>. Check the fonts allow commercial use.", go: [L.canva] },
-        { t: "Connect Printify to Etsy", min: "30 min",
-          d: `Printify is free. When an order comes in, they print and ship it. ${ETSY_FEES}`, go: [["Printify", "https://printify.com"], L.etsySell] },
-        { t: "Pick a print provider and price", min: "15 min", d: "Choose a provider with good reviews close to your buyers. Price so you make <b>$5 to $10</b> per shirt after costs and fees." },
+      { when: "How to use it", sub: "One clean setup, then stop", steps: [
+        { t: "Wait for a reclaim", d: "Price has been under VWAP, then climbs and <b>closes above</b> it. Buyers have taken control for today." },
+        { t: "Entry: the dip back to VWAP holds", d: "Wait for price to come back to the line and close green off it. Buy that candle." },
+        { t: "Stop-loss just under VWAP", d: "A close back under the line means the reclaim failed." },
+        { t: "Exit before the day ends", d: "Target the day's earlier high. Close the trade the same day either way. This isn't a strategy to hold overnight." },
+        size,
       ] },
-      { when: "This week", sub: "Publish and promote", steps: [
-        { t: "Publish with mockups", min: "30 min", d: "Use Printify's mockups. Lifestyle mockups (worn by someone) sell better than flat ones." },
-        { t: "Order one sample", d: "Optional but smart: order one shirt to check quality before customers do." },
-        { t: "Add designs every week", d: "Print-on-demand is a numbers game. Shops with 50+ designs get found much more often." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Printify charges your card for each order when it comes in, and Etsy pays you the sale. Keep a small buffer so the first orders don't catch you short. ${UNDER18}`) },
     ],
-    pricing: [["T-shirt", "Your profit after costs", "$5–$10"], ["Hoodie", "Your profit after costs", "$10–$15"], ["Mug or tote", "Your profit after costs", "$4–$8"]],
-    pricenote: "Price by the profit you want, not by the cheapest shop you see.",
+    look: [
+      "<b>The busiest hours.</b> VWAP means more when lots of volume is trading.",
+      "<b>A clean reclaim,</b> not price chopping back and forth across the line.",
+      "<b>Fees.</b> Work out the cost of buying and selling before you count a win.",
+    ],
+    tips: [
+      "Set a daily limit: two losses and you're done for the day.",
+      "Only trade the biggest, most liquid coins. Thin ones jump straight past your stop.",
+      "Keep a journal with screenshots. In day trading the journal is how you find out if you have any edge at all.",
+    ],
     mistakes: [
-      "<b>Trademarks.</b> The fastest way to get your shop closed.",
-      "<b>Pricing too low.</b> Fees add up. Check your profit per sale.",
-      "<b>Ignoring customer messages.</b> You don't ship it, but you're still the shop.",
-      "<b>5 designs, then waiting.</b> Volume matters here.",
+      "<b>Revenge trading</b> after a loss to 'win it back'.",
+      "<b>Trading every cross of the line.</b> In a flat day there are dozens.",
+      "<b>Going bigger</b> because the stop is close.",
+    ],
+    charts: [
+      { title: "Reclaim, dip, hold", cap: "Price spends the morning under the day's average price (VWAP), climbs back above it, dips to the line and holds. The entry is the green candle off the line, with the stop just underneath.", pts: [[0, 50], [10, 44], [20, 41], [28, 47.5], [33, 50], [37, 47.2], [50, 58], [63, 62]], vwap: true, seed: 171, noise: 0.8,
+        marks: [{ k: "note", i: 31, t: "Reclaims VWAP", at: "hi" }, { k: "buy", i: 38, t: "Dips back, holds: buy" }] },
     ],
   },
 
-  redbubble: {
+  dbl: {
     phases: [
-      { when: "Right now", sub: "Get set up", steps: [
-        { t: "Make an artist account", min: "10 min",
-          d: "Redbubble and TeePublic are free to join. They handle the printing, shipping, customer service and returns. Some sites deduct an account fee from earnings on their basic tier, so read the current terms.", go: [["Redbubble", "https://www.redbubble.com"], ["TeePublic", "https://www.teepublic.com"]] },
-        { t: "See what sells", min: "15 min", d: "Browse trending stickers and shirts. Niche jokes and hobby designs sell; generic quotes don't." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("daily"),
+        { t: "Find the W", min: "10 min", d: "After a clear fall, look for <b>two lows at about the same price</b> with a bounce between them. Draw one line across the two lows and another across the peak in the middle. That second line is the <b>neckline</b>." },
+        paper,
       ] },
-      { when: "Today", sub: "Upload your first 5", steps: [
-        { t: "Design 5 sticker designs", min: "1 hr", d: "Bold, simple, readable small. Transparent PNG, high resolution.", go: [L.canva] },
-        { t: "Upload with good tags", min: "20 min", d: "Title and tags are how people find you. Use the exact words a fan would search: \"<b>funny nurse sticker</b>\", \"<b>cat mom gift</b>\"." },
+      { when: "How to use it", sub: "No break, no trade", steps: [
+        { t: "Wait for the neckline to break", d: "The pattern only exists once a candle <b>closes above the neckline</b>. Before that it's just two lows." },
+        { t: "Entry: that close", d: "Buy the close above the neckline, or wait for a retest of it from above." },
+        { t: "Stop-loss under the two lows", d: "If price goes below them, the floor has failed." },
+        { t: "Exit", d: "The textbook target is the height of the W added on top of the neckline. Treat it as a guide and take some off at resistance on the way." },
+        size,
       ] },
-      { when: "This week", sub: "Build your catalogue", steps: [
-        { t: "Upload 5 new designs a week", d: "Each design goes on dozens of products automatically. Your catalogue is the business." },
-        { t: "Share your best ones", d: "Post your designs on Pinterest and TikTok with a link to your shop.", go: [L.pinterest, L.tiktok] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`The site pays your share monthly to PayPal or your bank. ${UNDER18}`) },
     ],
-    pricing: [["Sticker", "Your cut per sale", "$0.30–$1"], ["T-shirt", "Your cut per sale", "$2–$4"], ["Raised margin", "You set a higher margin", "Fewer sales, more each"]],
-    pricenote: "Small cuts add up only with lots of designs. Think 100+ uploads.",
+    look: [
+      "<b>A real downtrend before it.</b> A W in the middle of nowhere doesn't reverse anything.",
+      "<b>Lows that are close but not perfect.</b> A second low slightly lower with a long wick is fine.",
+      "<b>Less volume on the second low,</b> more on the break of the neckline.",
+    ],
+    tips: [
+      "The two lows should be at least a couple of weeks apart on a daily chart.",
+      "RSI making a higher low on the second bottom adds weight.",
+      "If the stop under the lows is too far for your 1% risk, wait for a retest of the neckline for a closer stop.",
+    ],
     mistakes: [
-      "<b>Fan art and trademarks.</b> They get removed and can close your account.",
-      "<b>Lazy tags.</b> Untagged designs are invisible.",
-      "<b>Expecting fast money.</b> It's a slow, catalogue-building game.",
-      "<b>Designs that don't read small.</b> Stickers are tiny on screen.",
+      "<b>Buying the second low</b> and calling it a double bottom in advance.",
+      "<b>Ignoring a close below the lows.</b>",
+      "<b>Finding W shapes on 1-minute charts.</b>",
+    ],
+    charts: [
+      { title: "Two lows, then the neckline breaks", cap: "Price hits the same floor twice and bounces both times. The buy comes only when a candle closes above the peak between the lows, the neckline. The stop goes under the two lows.", pts: [[0, 72], [16, 41], [26, 54], [36, 41.5], [44, 54], [47, 59], [63, 76]], seed: 181,
+        levels: [{ y: 38.5, t: "Support: two lows at the same price", k: "sup", from: 10, to: 50 }, { y: 56, t: "Neckline", k: "res", from: 20, to: 50 }],
+        marks: [{ k: "buy", i: 47, t: "Closes above the\nneckline: buy", at: 50 }] },
+      { title: "The third push breaks it", bad: true, cap: "It looked like a W, but price never closed above the neckline. The third drop goes straight through the floor. Anyone who bought the second low early is now stopped out.", pts: [[0, 72], [16, 41], [26, 54], [36, 41.5], [43, 51], [51, 36], [63, 26]], seed: 181,
+        levels: [{ y: 38.5, t: "Support", k: "sup", from: 10, to: 50 }, { y: 56, t: "Neckline: never broken", k: "res", from: 20 }],
+        marks: [{ k: "out", i: 50, t: "Floor breaks", dx: 26 }] },
     ],
   },
 
-  kdp: {
+  flag: {
     phases: [
-      { when: "Right now", sub: "Find a specific journal", steps: [
-        { t: "Find a specific journal idea", min: "20 min",
-          d: "Search Amazon for \"<b>log book</b>\" and \"<b>journal for</b>\": fishing log, reading journal for kids, plant care tracker, D&D campaign notebook, gratitude journal for teens. Look for ones with reviews but weak covers.", go: [L.amazon] },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("1-hour", "Turn on the <b>Volume</b> bars."),
+        { t: "Find the pole and the flag", min: "10 min", d: "The <b>pole</b> is a fast, nearly straight run up on high volume. The <b>flag</b> is the small, tidy drift down or sideways after it. Draw a line along the top of the flag and one along the bottom." },
+        paper,
       ] },
-      { when: "Today", sub: "Make the book", steps: [
-        { t: "Design the inside pages", min: "1 hr",
-          d: "Make 1 to 3 page layouts and repeat them to <b>100 to 120 pages</b>. Use KDP's trim size (6 × 9 in is common) with margins. Export one PDF.", go: [L.canva, ["KDP templates", "https://kdp.amazon.com/cover-templates"]] },
-        { t: "Make the cover", min: "45 min", d: "Download KDP's cover template for your page count. The cover must look good as a tiny thumbnail." },
-        { t: "Upload to Amazon KDP", min: "30 min",
-          d: "Free to publish, <b>18+</b>. Amazon prints each copy when someone orders and ships it. You get a royalty (about 60% of the price minus printing cost). Low-content books can skip the ISBN or use a free one.", go: [L.kdp] },
+      { when: "How to use it", sub: "Buy the break of the flag", steps: [
+        { t: "Check the flag is healthy", d: "It should give back <b>less than half</b> of the pole, and volume should shrink while it forms." },
+        { t: "Entry: a close above the top of the flag", d: "Buy when a candle closes above the upper line, ideally with volume picking up again." },
+        { t: "Stop-loss under the flag", d: "Below the lowest point of the flag." },
+        { t: "Exit", d: "A common target is the length of the pole measured up from the breakout. Take part off on the way." },
+        size,
       ] },
-      { when: "This week", sub: "Grow the shelf", steps: [
-        { t: "Use all 7 keyword slots", d: "Phrases buyers type: \"fishing log book for kids\", \"gift for fisherman\"." },
-        { t: "Make 3 variations", d: "Same inside, new cover and audience (\"for kids\", \"for women\", \"for teens\"). Each is a new listing." },
-        { t: "Order an author copy", d: "Check the print quality yourself at printing cost." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Amazon pays royalties monthly, about 60 days after the end of the month a sale happens. ${UNDER18}`) },
     ],
-    pricing: [["Simple log book", "100 pages", "$6.99–$8.99"], ["Themed journal", "Prompts + design", "$8.99–$12.99"], ["Your royalty", "Per copy", "$1.50–$4"]],
-    pricenote: "Royalty is about 60% of the price minus Amazon's printing cost.",
+    look: [
+      "<b>A sharp pole</b> on clearly higher volume.",
+      "<b>A tight, orderly flag</b> on falling volume.",
+      "<b>The flag sitting in the top half of the pole.</b>",
+    ],
+    tips: [
+      "Flags that go on for too long tend to fizzle. The good ones resolve fairly quickly.",
+      "The first flag after a breakout is usually the best. By the third, the move is tired.",
+      "If the break has no volume, be ready to get out fast.",
+    ],
     mistakes: [
-      "<b>Trademarked words in titles.</b> Amazon removes them.",
-      "<b>Copying covers.</b> Gets books blocked.",
-      "<b>Generic journals.</b> \"Notebook\" is hopeless. \"Fishing log for kids\" can sell.",
-      "<b>Not disclosing AI art.</b> KDP asks you to tell them.",
+      "<b>Buying inside the flag</b> before it breaks.",
+      "<b>Calling any pause a flag</b> without a real pole before it.",
+      "<b>Holding when price falls back into the flag.</b>",
+    ],
+    charts: [
+      { title: "Pole, flag, breakout", cap: "A sharp run up on big volume, then a tidy drift down on shrinking volume. The buy is the candle that closes above the top of the flag, with the stop under the flag's low.", pts: [[0, 30], [8, 32], [18, 62], [31, 54.5], [34, 61], [63, 86]], seed: 191, noise: 0.9, panel: "vol",
+        vol: [[9, 2], [10, 2.3], [11, 2.5], [12, 2.4], [13, 2.6], [14, 2.3], [15, 2.2], [16, 2], [17, 1.8], [33, 2.2], [34, 2.6], [35, 2]],
+        lines: [{ a: [18, 64.5], b: [32, 57.5] }, { a: [18, 59], b: [32, 51.5] }],
+        marks: [{ k: "note", i: 12, t: "The pole", at: "hi" }, { k: "note", i: 25, t: "The flag", at: 63 }, { k: "buy", i: 34, t: "Closes above the\nflag: buy", at: 52 }] },
     ],
   },
 
-  coloring: {
+  hs: {
     phases: [
-      { when: "Right now", sub: "Pick a theme", steps: [
-        { t: "Pick a theme people love", min: "20 min",
-          d: "Search Amazon for \"<b>coloring book</b>\" plus a theme: cute animals, cozy rooms, dinosaurs for kids, cars, mandalas, food. Look for themes with lots of reviews but few great books.", go: [L.amazon] },
-        { t: "Pick an age", min: "5 min", d: "Kids want thick lines and simple shapes. Adults want detail. Don't mix them in one book." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("daily"),
+        { t: "Find the three peaks", min: "10 min", d: "After a long rise: a peak (<b>left shoulder</b>), a higher peak (<b>head</b>), then a lower peak (<b>right shoulder</b>). Join the two dips between them with a line. That's the <b>neckline</b>." },
+        paper,
       ] },
-      { when: "Today", sub: "Make the pages", steps: [
-        { t: "Draw or design 10 pages", min: "2–3 hrs",
-          d: "Draw them yourself in a free drawing app or Canva. Clean black lines on white. If you use AI images, <b>Amazon requires you to disclose it</b> and many buyers leave bad reviews.", go: [L.canva, ["Krita (free)", "https://krita.org"]] },
-        { t: "Plan for 30 to 50 pages", min: "10 min", d: "Most coloring books have 30 to 50 designs, printed on one side only." },
+      { when: "How to use it", sub: "A warning light for what you already hold", steps: [
+        { t: "Do nothing until the neckline breaks", d: "Lots of these shapes never complete. Only a <b>daily close below the neckline</b> counts." },
+        { t: "On the break: reduce or exit", d: "If you're holding from lower down, this is a classic place to take profit or tighten your stop." },
+        { t: "If you're not in: stay out", d: "It's a reason not to buy dips for now. On spot there's nothing to do but wait." },
+        { t: "When it's wrong", d: "If price climbs back above the right shoulder, the pattern has failed and the uptrend may be continuing." },
       ] },
-      { when: "This week", sub: "Publish", steps: [
-        { t: "Finish the pages", d: "5 to 10 a day. Keep the style the same throughout." },
-        { t: "Make the cover and upload", min: "1 hr", d: "Bright, coloured-in version of your best page on the cover. KDP is free and <b>18+</b>.", go: [L.kdp] },
-        { t: "Post coloring videos", d: "Time-lapse videos of someone colouring your pages do well on TikTok and Pinterest.", go: [L.tiktok, L.pinterest] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Amazon pays royalties monthly, about 60 days after the end of the month a sale happens. ${UNDER18}`) },
     ],
-    pricing: [["Kids' book", "30 pages", "$6.99–$8.99"], ["Adult book", "40–50 detailed pages", "$8.99–$12.99"], ["Your royalty", "Per copy", "$1.50–$4"]],
-    pricenote: "A series (\"Cozy Rooms 1, 2, 3\") helps buyers come back for more.",
+    look: [
+      "<b>A real uptrend before it.</b> There has to be something to reverse.",
+      "<b>A right shoulder clearly lower than the head,</b> often on weaker volume.",
+      "<b>A close through the neckline,</b> not just a wick.",
+    ],
+    tips: [
+      "Bigger patterns that take weeks to form matter more than ones that form in a day.",
+      "Price often climbs back to the neckline once after breaking it, then turns down again.",
+      "The mirror image at a bottom (inverse head and shoulders) is a bullish version read the same way.",
+    ],
     mistakes: [
-      "<b>Characters you don't own.</b> No cartoon or game characters.",
-      "<b>Mixing kid and adult pages.</b> Pick one age.",
-      "<b>Messy lines.</b> Gaps in lines make colouring frustrating.",
-      "<b>Hiding AI use.</b> Disclose it to Amazon.",
+      "<b>Selling everything at the right shoulder</b> before any break.",
+      "<b>Seeing the shape in every three bumps.</b>",
+      "<b>Ignoring it</b> because you like the coin.",
+    ],
+    charts: [
+      { title: "Three peaks and a broken neckline", cap: "A shoulder, a higher head and a lower shoulder, all resting on the same floor. When a candle closes below that neckline, the uptrend has turned. It's a signal to take profit or stay out.", pts: [[0, 35], [12, 58], [18, 49], [28, 71], [38, 49], [46, 60], [52, 49], [55, 43], [63, 31]], seed: 201,
+        levels: [{ y: 47, t: "Neckline", k: "sup", from: 14 }],
+        marks: [{ k: "note", i: 12, t: "Left shoulder", at: "hi" }, { k: "note", i: 28, t: "Head", at: "hi" }, { k: "note", i: 46, t: "Right shoulder", at: "hi" }, { k: "note", i: 55, t: "Closes below the neckline:\ntake profit or stay out", at: "lo", dx: -44 }] },
     ],
   },
 
-  dropship: {
+  engulf: {
     phases: [
-      { when: "Right now", sub: "Pick one product", steps: [
-        { t: "Find a product that solves a problem", min: "20 min",
-          d: "Look on TikTok for \"<b>TikTok made me buy it</b>\" videos and in supplier apps for trending items. Good products: <b>solve a clear problem, are hard to find in stores, cost under $15 to source and sell for $25+</b>.", go: [L.tiktok, ["TikTok Creative Center", "https://ads.tiktok.com/business/creativecenter"]] },
-        { t: "Check it's safe and legal", min: "10 min", d: "Skip anything branded, fake, medical, for babies, or electrical without safety certification. Those are the ones that get stores in trouble." },
+      { when: "Get started", sub: "About 20 minutes", steps: [
+        chart("4-hour", "Zoom in until you can see each candle's body (the thick part) and wicks (the thin lines)."),
+        { t: "Mark a support level first", min: "10 min", d: "Find a price where falls have stopped at least twice before and draw a line. The candle pattern only matters <b>at a level like this</b>." },
+        paper,
       ] },
-      { when: "Today", sub: "Set up the store", steps: [
-        { t: "Start a Shopify trial", min: "45 min",
-          d: "Shopify usually offers a short free trial and a cheap first months offer, then a monthly plan. You must be <b>18+</b>. Use a free theme.", go: [["Shopify", "https://www.shopify.com"]] },
-        { t: "Connect a supplier app", min: "30 min",
-          d: "Apps like DSers or Zendrop send orders to the supplier, who ships straight to your customer. <b>You never hold stock.</b> Order a sample for yourself to check quality.", go: [["DSers", "https://www.dsers.com"], ["Zendrop", "https://www.zendrop.com"]] },
-        { t: "Write honest shipping times", min: "15 min", d: "If shipping takes 7 to 15 days, say so on the product page. Hiding it leads to chargebacks and complaints." },
+      { when: "How to use it", sub: "Level first, candle second", steps: [
+        { t: "Wait for price to fall to the level", d: "You want a few red candles into support, ending with a red one." },
+        { t: "Entry: the engulfing candle closes", d: "The next candle is green and its body <b>completely covers</b> the body of the red one. Buy when it closes, not while it's forming." },
+        { t: "Stop-loss under the engulfing candle's low", d: "If price goes under that low, the buyers who showed up have already lost." },
+        { t: "Exit", d: "Target the nearest resistance, or at least twice the distance to your stop." },
+        size,
       ] },
-      { when: "This week", sub: "Test it cheaply", steps: [
-        { t: "Make 3 short videos about the product", d: "Show the problem, then the product fixing it. Post them free on TikTok and Reels before you spend on ads.", go: [L.capcut, L.tiktok] },
-        { t: "Set a test budget and a stop rule", d: "If you run ads, decide upfront: for example <b>$20 to $50 max, and stop if there are no sales</b>. Most products fail; that's normal. Test a new one instead of spending more." },
-        { t: "Answer every customer fast", d: "You're the shop. Refunds, delays and questions are your job." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid("Shopify pays out to your bank a few days after each sale. You pay the supplier for each order, so keep money aside for that.") },
     ],
-    pricing: [["Product cost", "What you pay the supplier", "$5–$15"], ["Sale price", "What the customer pays", "$25–$40"], ["Your profit", "After product, fees and ads", "Often $0–$10 per order"]],
-    pricenote: "Ads can eat all the profit. Track cost per sale from day one.",
+    look: [
+      "<b>A clear support level</b> right where it happens.",
+      "<b>A green body bigger than the red body</b> before it. Wicks don't count.",
+      "<b>Higher volume</b> on the green candle.",
+    ],
+    tips: [
+      "The bigger the green candle compared with the ones before it, the stronger the signal.",
+      "On charts under 1 hour these show up constantly and mean very little.",
+      "Add one more reason before you trade it: a level, a trend, RSI turning up.",
+    ],
     mistakes: [
-      "<b>Spending big on ads before a single sale.</b> Test small and stop fast.",
-      "<b>Selling fakes or branded items.</b> That's counterfeiting.",
-      "<b>Hiding long shipping times.</b> It causes chargebacks and can close your payment account.",
-      "<b>Thinking it's hands-off.</b> Customer service is all yours.",
+      "<b>Trading it anywhere,</b> with no level underneath.",
+      "<b>Buying before the candle closes.</b> It can shrink back in the last minutes.",
+      "<b>A stop so tight</b> normal wobble hits it.",
+    ],
+    charts: [
+      { title: "A green candle swallows the red one", cap: "Price falls into a support level. The last red candle is followed by a green one whose body covers it completely. The buy is the close of that green candle, with the stop under its low.", n: 40, pts: [[0, 62], [10, 58], [20, 46], [22, 44.5], [26, 50], [39, 66]], force: [[22, 44.8], [23, 42.2], [24, 48.2]], seed: 211, noise: 0.9,
+        levels: [{ y: 40.3, t: "Support", k: "sup" }],
+        marks: [{ k: "buy", i: 24, t: "Bullish engulfing\nat support: buy" }] },
     ],
   },
 
-  /* ======================= APPS AND AI ======================= */
-
-  microsaas: {
+  grid: {
     phases: [
-      { when: "Right now", sub: "Find a real problem", steps: [
-        { t: "Find a problem people complain about", min: "20 min",
-          d: "Search Reddit and Facebook groups for \"<b>is there a tool that</b>\" or \"<b>I hate having to</b>\" in a niche you know (Etsy sellers, tutors, gym coaches, streamers). Write down 5 problems.", go: [L.reddit] },
-        { t: "Pick the simplest one", min: "10 min", d: "One job only: \"turn my class schedule into a calendar\", \"track which clients paid\". <b>Simple tools get finished.</b>" },
+      { when: "Get started", sub: "About 30 minutes", steps: [
+        chart("4-hour"),
+        { t: "Find a range first", min: "10 min", d: "A grid only suits a market that's going <b>sideways</b>. Mark the floor and ceiling price has respected for the last few weeks. If there's no clear range, there's no grid to run." },
+        { t: "Try it in demo mode", min: "15 min", d: "Many exchanges and bot tools have a <b>demo or backtest mode</b> for grid bots. Run one with pretend money for at least two weeks before anything else." },
       ] },
-      { when: "Today", sub: "Build version 1", steps: [
-        { t: "Sketch it on paper", min: "15 min", d: "3 screens maximum. What goes in, what comes out." },
-        { t: "Build it with no-code", min: "1–2 hrs",
-          d: "Softr and Glide turn a Google Sheet into an app on free plans. Add a login and one main screen.", go: [L.softr, L.glide, L.sheets] },
+      { when: "How to use it", sub: "Set the box, then supervise it", steps: [
+        { t: "Set the top and bottom", d: "Use the range you marked. The bot will only trade between these two prices." },
+        { t: "Choose the number of lines", d: "More lines means more, smaller trades. Each line's gap must be <b>several times the trading fee</b> or the bot is working for the exchange." },
+        { t: "Set a stop below the grid", d: "Most grid bots have a <b>stop-loss price</b>. Set it a little under the bottom of the range so the bot closes everything if the range breaks." },
+        { t: "Check it daily", d: "If price leaves the range, the grid has stopped doing its job. Close it and reassess. " + REAL },
       ] },
-      { when: "This week", sub: "Get it in front of people", steps: [
-        { t: "Show it to 10 people with the problem", d: "Go back to the threads where people complained.",
-          script: "Hey, I saw your post about [problem]. I built a small tool that does [what it does]. It's free while I test it. Want to try it and tell me what's missing?" },
-        { t: "Add payments once people use it", d: "Stripe payment links let you charge without writing code. Charge a small monthly price.", go: [L.stripe] },
-        { t: "Fix what users ask for", d: "The first 10 users tell you what people will pay for." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Stripe pays out to your bank on a rolling schedule. Stripe accounts need an adult owner. ${UNDER18}`) },
     ],
-    pricing: [["Free plan", "Limited use", "$0"], ["Basic", "The main job, unlimited", "$5–$10/month"], ["Pro", "Extra features", "$15–$29/month"]],
-    pricenote: "Monthly subscriptions add up: 30 users at $9 a month is $270 a month. Getting 30 users is the hard part.",
+    look: [
+      "<b>A sideways market</b> with a floor and ceiling tested more than once.",
+      "<b>Fees per trade</b> compared with the gap between lines.",
+      "<b>A bot built into a registered exchange</b> rather than a third-party tool that wants your API keys.",
+    ],
+    tips: [
+      "Never give a third-party bot withdrawal permission on your account.",
+      "A grid is a bet that price stays in the range. Size it like a bet.",
+      "When price breaks above the grid the bot has sold everything and sits in cash. That's fine. Don't chase it higher.",
+    ],
     mistakes: [
-      "<b>Building for months in secret.</b> Show it to users in week one.",
-      "<b>Too many features.</b> One job, done well.",
-      "<b>No payment option.</b> Free users tell you nothing about what people will pay for.",
-      "<b>Copying a big app.</b> Pick a small niche they ignore.",
+      "<b>No stop under the grid.</b> This is the big one.",
+      "<b>Running a grid in a downtrend.</b> It buys all the way down.",
+      "<b>Believing screenshots of bot profits.</b> They rarely show what the coins it's left holding are worth.",
+    ],
+    charts: [
+      { title: "A grid in a sideways market", cap: "The bot places lines across a range. Each time price drops through a line it buys a little (green), and each time price rises through one it sells a little (blue). It only works while price stays in the box.", line: true, pts: [[0, 52], [8, 62], [16, 44], [24, 61], [32, 43], [40, 62], [48, 45], [56, 61], [63, 51]], grid: { lo: 41, hi: 65, n: 5 }, seed: 221, noise: 0.7 },
+      { title: "Price falls out of the grid", bad: true, cap: "Price leaves the bottom of the range. The bot bought at every line on the way down and now holds all of it at a loss. A stop just under the grid would have closed it there.", line: true, pts: [[0, 58], [10, 63], [18, 50], [26, 55], [40, 38], [63, 22]], grid: { lo: 41, hi: 65, n: 5 }, seed: 222, noise: 0.7,
+        levels: [{ y: 37, t: "A stop here closes the bot", k: "stop", from: 22, to: 40 }] },
     ],
   },
 
-  aiapp: {
+  risk1: {
     phases: [
-      { when: "Right now", sub: "Pick the job", steps: [
-        { t: "Pick one job for the AI", min: "15 min",
-          d: "Narrow and repetitive: <b>Etsy titles from a photo, lecture notes into flashcards, product descriptions for Shopify, cover letters for one industry</b>." },
-        { t: "Test the prompt by hand", min: "15 min", d: "Run it in ChatGPT or Claude 10 times. If the result isn't good by hand, an app won't fix it.", go: [L.chatgpt, L.claude] },
+      { when: "Get started", sub: "About 15 minutes", steps: [
+        { t: "Write down your account size", min: "2 min", d: "The total you've set aside for trading. It should be money you could lose completely without it changing your life." },
+        { t: "Work out 1%", min: "1 min", d: "On a $1,000 account that's <b>$10</b>. That's the most any single trade is allowed to lose." },
+        { t: "Make a tiny calculator", min: "10 min", d: "In a spreadsheet: <b>position size = amount you can lose ÷ distance to your stop</b>. Distance is a percentage: entry $100, stop $90 is 10%." },
       ] },
-      { when: "Today", sub: "Build it", steps: [
-        { t: "Build the app with an AI app builder", min: "1–2 hrs",
-          d: "Tools like Lovable, Bolt or Replit build a working app from a description. Ask for: <b>a text box, a button, the AI result, and a login</b>.", go: [["Lovable", "https://lovable.dev"], ["Bolt", "https://bolt.new"], ["Replit", "https://replit.com"]] },
-        { t: "Connect an AI API", min: "30 min",
-          d: "You pay per request, often fractions of a cent. Put <b>$5 to $10</b> of credit on and set a spending limit so a bug can't run up a bill.", go: [["Anthropic API", "https://console.anthropic.com"], ["OpenAI API", "https://platform.openai.com"]] },
+      { when: "How to use it", sub: "Before every single trade", steps: [
+        { t: "Find the stop first", d: "Where on the chart is the trade idea proven wrong? Under the low, under the level, under the line. That's your stop-loss price." },
+        { t: "Do the sum", d: "$10 at risk ÷ 10% stop distance = a <b>$100 position</b>. A tighter 5% stop would allow $200. A wide 25% stop allows only $40." },
+        { t: "Place the stop-loss order with the trade", d: "A <b>stop-loss order</b> sells automatically if price falls to your level. Put it in when you enter, not later." },
+        { t: "Check the reward", d: "Is your target at least <b>twice as far</b> as your stop? If not, skip it. With 1 risked to make 2, you can be wrong more often than right and still not go backwards." },
       ] },
-      { when: "This week", sub: "Launch it", steps: [
-        { t: "Share it in a group that needs it", d: "Etsy seller groups, student forums, Shopify communities. Read the rules first.",
-          script: "I built a free tool that [does the job] in 10 seconds: [link]. You get 5 free uses. Would love feedback on what to add." },
-        { t: "Charge per use or monthly", d: "Give 5 free uses, then charge with Stripe. Make sure each paying user earns you more than their AI cost.", go: [L.stripe] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Stripe pays out to your bank. Stripe accounts need an adult owner. ${UNDER18}`) },
     ],
-    pricing: [["Free uses", "5 to try", "$0"], ["Credit pack", "100 uses", "$5–$10"], ["Unlimited", "Monthly plan", "$9–$19/month"]],
-    pricenote: "Check your AI cost per use and price at least 5 times higher.",
+    look: [
+      "<b>A stop that's based on the chart,</b> not on how much you'd like to buy.",
+      "<b>Reward at least twice the risk.</b>",
+      "<b>Total risk across open trades.</b> Five trades at 1% that all move together is really one trade at 5%.",
+    ],
+    tips: [
+      "Ten losses in a row at 1% leaves you with about 90% of your account. At 10% a trade, you'd have about a third.",
+      "Lots of people start at 0.5%.",
+      "Set a daily and weekly loss limit too, and stop when you hit it.",
+    ],
     mistakes: [
-      "<b>No spending limit on the API.</b> Set one on day one.",
-      "<b>Charging less than the AI costs.</b> Do the math first.",
-      "<b>Pasting your API key into the app's code where users can see it.</b> Keep keys on the server side.",
-      "<b>A general chatbot.</b> ChatGPT already exists. Do one job.",
+      "<b>Moving the stop further away</b> as price approaches it.",
+      "<b>Sizing by feel</b> on the trades you're 'sure' about.",
+      "<b>Averaging down on a losing trade.</b> That's raising your risk after being proven wrong.",
     ],
-  },
-
-  chromeext: {
-    phases: [
-      { when: "Right now", sub: "Pick the annoyance", steps: [
-        { t: "Pick an annoying task in the browser", min: "15 min",
-          d: "Things people do 20 times a day: <b>copying data from pages, hiding distracting parts of sites, timing study sessions, saving tabs, word counts</b>. Check the Chrome Web Store for what exists and read 1-star reviews of competitors.", go: [["Chrome Web Store", "https://chromewebstore.google.com"]] },
-      ] },
-      { when: "Today", sub: "Build it", steps: [
-        { t: "Ask an AI to write the extension", min: "1 hr",
-          d: "Describe exactly what it should do and ask for a <b>Manifest V3 Chrome extension</b> with all the files. Ask it to explain each file.", go: [L.claude, L.chatgpt] },
-        { t: "Test it on your own computer", min: "30 min", d: "Go to <b>chrome://extensions</b>, turn on Developer mode, click \"Load unpacked\" and pick the folder. Use it for a day." },
-      ] },
-      { when: "This week", sub: "Publish", steps: [
-        { t: "Publish to the Chrome Web Store", min: "45 min",
-          d: "Pay the one-time <b>$5 developer fee</b>, upload a zip, screenshots and a clear description. Google reviews it before it goes live. Ask only for the permissions you really need.", go: [["Developer dashboard", "https://chrome.google.com/webstore/devconsole"]] },
-        { t: "Add a paid upgrade", d: "Google doesn't handle payments. Services like ExtensionPay or Stripe let you add a paid tier.", go: [["ExtensionPay", "https://extensionpay.com"], L.stripe] },
-        { t: "Post a 15-second demo", d: "Show the before and after. Post on TikTok, Reddit (check rules) and Product Hunt.", go: [["Product Hunt", "https://www.producthunt.com"]] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Payments come through Stripe or your payment service to your bank. They need an adult owner. ${UNDER18}`) },
-    ],
-    pricing: [["Free version", "Core feature", "$0"], ["Pro one-time", "Extra features forever", "$5–$15"], ["Pro monthly", "Ongoing features", "$2–$5/month"]],
-    pricenote: "Most extensions are free with a paid upgrade. Free users bring reviews that bring more users.",
-    mistakes: [
-      "<b>Asking for too many permissions.</b> It scares users and slows review.",
-      "<b>Collecting data you don't need.</b> It can get you removed. Say what you collect.",
-      "<b>Not testing.</b> One broken update leads to a wave of 1-star reviews.",
-      "<b>Code you don't understand.</b> Ask the AI to explain it so you can fix bugs.",
-    ],
-  },
-
-  toolsite: {
-    phases: [
-      { when: "Right now", sub: "Find a tool people search for", steps: [
-        { t: "Find a calculator or generator people search for", min: "20 min",
-          d: "Type into Google: \"<b>[thing] calculator</b>\" or \"<b>[thing] generator</b>\" and look at the suggestions: GPA, tip split, paint, Minecraft names, sleep cycle, freelance rate. Pick one where the top sites look old or are covered in pop-ups." },
-      ] },
-      { when: "Today", sub: "Build it", steps: [
-        { t: "Build the tool", min: "1 hr",
-          d: "Ask an AI to write <b>one HTML page</b> with the tool working, or use a no-code builder. Add a short explanation below the tool: people search, Google reads it.", go: [L.claude, L.chatgpt] },
-        { t: "Put it online", min: "30 min",
-          d: "Netlify hosts simple sites free. Buy a domain (about $12 a year) so it looks trustworthy.", go: [L.netlify] },
-      ] },
-      { when: "This week", sub: "Grow it", steps: [
-        { t: "Add 3 more tools on the same topic", d: "A GPA site can add a grade calculator and a final-exam calculator. Each is another page that can rank." },
-        { t: "Share it where people need it", d: "Answer real questions on Reddit or forums with a link when it actually helps (check rules)." },
-        { t: "Apply for ads once you have traffic", d: "Google AdSense needs you to be <b>18+</b> and have real content. Ads pay per visit, so this only makes real money with thousands of visitors.", go: [["Google AdSense", "https://adsense.google.com"]] },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`AdSense pays monthly once you pass the payment minimum. ${UNDER18}`) },
-    ],
-    pricing: [["Display ads", "Per 1,000 visitors", "$2–$20"], ["Affiliate link", "A related tool or product", "Per sale"], ["Pro version", "Saves results, no ads", "$2–$5/month"]],
-    pricenote: "Ad money is small per visitor. 10,000 visits a month might earn tens of dollars, depending on the topic.",
-    mistakes: [
-      "<b>A tool with no explanation text.</b> Google can't tell what the page is for.",
-      "<b>Covering it in ads.</b> Visitors leave and Google ranks it lower.",
-      "<b>Giving up in month one.</b> Search traffic takes months.",
-      "<b>Wrong results.</b> Test the math with real examples.",
-    ],
-  },
-
-  directory: {
-    phases: [
-      { when: "Right now", sub: "Pick a niche", steps: [
-        { t: "Pick a niche with lots of options", min: "15 min",
-          d: "People search lists: <b>AI tools for teachers, free study apps, online Etsy tools, vegan snack brands that ship, remote jobs for students</b>. Pick something you understand." },
-        { t: "Start a spreadsheet", min: "15 min", d: "Columns: name, link, one-line description, category, price, logo link.", go: [L.sheets] },
-      ] },
-      { when: "Today", sub: "Fill it and build it", steps: [
-        { t: "List 30 entries", min: "1 hr", d: "Write your own one-line description for each. That's what makes your site more useful than a Google search." },
-        { t: "Turn it into a site", min: "1 hr", d: "Softr turns a spreadsheet into a searchable directory on a free plan. Add a domain (about $12 a year) when you're ready.", go: [L.softr, L.carrd] },
-      ] },
-      { when: "This week", sub: "Make it valuable", steps: [
-        { t: "Add 10 entries a day", d: "Directories become useful at 100+ entries. Add filters (free, paid, category)." },
-        { t: "Add affiliate links where they exist", d: "Many tools and brands have affiliate programs. Disclose them on the site." },
-        { t: "Offer featured spots", d: "Once you have visitors, businesses will pay to be at the top.",
-          script: "Hi [name], [your product] is listed on [directory], a list of [niche] used by [X] visitors a month. We have a few featured spots at the top of the [category] page for $[price]/month. Want one?" },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`Charge featured spots with Stripe payment links. Affiliate programs pay monthly. ${UNDER18}`) },
-    ],
-    pricing: [["Free listing", "Basic entry", "$0"], ["Featured", "Top of a category", "$10–$50/month"], ["Affiliate", "Commission on sign-ups", "Per sale"]],
-    pricenote: "Nobody pays to be featured on an empty site. Build traffic first.",
-    mistakes: [
-      "<b>Copying another directory.</b> Write your own descriptions.",
-      "<b>Charging before you have visitors.</b> Get traffic first.",
-      "<b>Dead links.</b> Check entries monthly.",
-      "<b>Too broad.</b> \"All AI tools\" is taken. \"AI tools for teachers\" isn't.",
-    ],
-  },
-
-  framer: {
-    phases: [
-      { when: "Right now", sub: "Study the market", steps: [
-        { t: "Look at the best-selling templates", min: "20 min",
-          d: "Browse the Framer marketplace and note which types sell: <b>portfolios, SaaS landing pages, agency sites, restaurant pages</b>. Check what's missing.", go: [["Framer Marketplace", "https://www.framer.com/marketplace/"]] },
-        { t: "Pick a business type to design for", min: "10 min", d: "Specific wins: \"<b>template for personal trainers</b>\" over \"business template\"." },
-      ] },
-      { when: "Today", sub: "Design it", steps: [
-        { t: "Plan 3 pages", min: "20 min", d: "Home, about/services, contact. Sketch the layout first.", go: [L.figma] },
-        { t: "Build it in Framer", min: "2 hrs",
-          d: "Framer is free to start. Make it <b>responsive</b> (works on phone and desktop), use placeholder text and free-licence images, and keep styles consistent so buyers can edit easily.", go: [["Framer", "https://www.framer.com"]] },
-      ] },
-      { when: "This week", sub: "Submit and sell", steps: [
-        { t: "Polish and submit", d: "Apply to become a marketplace creator and submit your template. Framer reviews it before it goes live, and they reject sloppy work." },
-        { t: "Show it off", d: "Post a scroll-through video on X, TikTok and Dribbble. Designers buy from designers they follow.", go: [["Dribbble", "https://dribbble.com"]] },
-        { t: "Make template #2", d: "Each approved template is another product that can sell every day without you." },
-      ] },
-      { when: "Get paid", sub: "Money in", steps: getPaid(`The marketplace pays your share on a schedule. ${UNDER18}`) },
-    ],
-    pricing: [["Free template", "Builds your name", "$0"], ["Standard", "3–5 page site", "$29–$59"], ["Premium", "Full site with CMS", "$79–$149"]],
-    pricenote: "A free template first is a common way to get noticed before your paid ones.",
-    mistakes: [
-      "<b>Not testing on mobile.</b> Most visitors are on phones.",
-      "<b>Messy layers and styles.</b> Buyers need to edit it easily.",
-      "<b>Copying popular templates.</b> It'll be rejected.",
-      "<b>Images you can't share.</b> Use free-licence images only.",
+    charts: [
+      { title: "Entry, stop and target before you buy", cap: "The stop goes where the idea is wrong: under the low. The target is twice as far away as the stop. With a $1,000 account risking 1% ($10) and a stop 10% below entry, the position is $100.", pts: [[0, 42], [14, 47], [24, 45.5], [30, 50], [40, 49], [52, 61], [63, 66]], seed: 231,
+        levels: [{ y: 50, t: "Entry", k: "mid", from: 28, al: "r" }, { y: 44.5, t: "Stop-loss: risk 1", k: "stop", from: 28, al: "r" }, { y: 61, t: "Target: reward 2", k: "tgt", from: 28 }],
+        marks: [{ k: "buy", i: 30, t: "", at: 50 }] },
     ],
   },
 };
