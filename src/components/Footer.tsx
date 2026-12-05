@@ -12,11 +12,12 @@ export default function Footer({ note, credit }: { note?: string; credit?: React
           <Link href="/refunds">Refunds</Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
         </nav>
-        {note ?? "Earnings shown are rough ranges, not promises."}
+        {note ?? "Learning only. Not financial advice."}
         <p className="fine">
-          SpinDay shares ideas for general information only. There&apos;s no guarantee you&apos;ll earn anything, and results vary.
-          Nothing here is financial, legal or tax advice. You&apos;re responsible for following each platform&apos;s rules and age limits
-          and the laws and tax rules where you live.
+          SpinDay explains how crypto trading strategies work, for education only. It is not financial, investment, legal or tax advice,
+          and it never tells you what to buy or sell. Charts are illustrations, not real prices. Crypto is very risky: most people who trade
+          lose money and you can lose everything you put in. Never trade money you can&apos;t afford to lose. For adults 18 and over.
+          You&apos;re responsible for your own decisions and for the laws and tax rules where you live.
         </p>
         <p className="fine">
           SpinDay is run by {BUSINESS_NAME}, {BUSINESS_LOCATION}. Contact: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.

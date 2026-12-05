@@ -8,9 +8,9 @@ const serif = Playfair_Display({ variable: "--font-serif", subsets: ["latin"], s
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "SpinDay · Spin for today's money move",
-  description: "Stop scrolling. Spin once a day for an online business you can set up today, with a real step-by-step plan.",
-  openGraph: { title: "SpinDay", description: "Spin for today's money move." },
+  title: "SpinDay · Spin for today's crypto strategy",
+  description: "Spin once a day for a crypto trading strategy, explained step by step with example charts. Education only, not financial advice.",
+  openGraph: { title: "SpinDay", description: "Spin for today's crypto strategy. Education only, not financial advice." },
 };
 
 export const viewport: Viewport = {

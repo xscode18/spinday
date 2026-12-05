@@ -19,7 +19,7 @@ export interface FeedVideo {
 }
 export interface PendingVideo { id: string; nickname: string; idea: string; caption: string | null; url: string; at: string }
 
-const ideaName = (id: string) => IDEAS.find((i) => i.id === id)?.name ?? "A SpinDay idea";
+const ideaName = (id: string) => IDEAS.find((i) => i.id === id)?.name ?? "A SpinDay strategy";
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const weekAgo = () => new Date(Date.now() - 7 * 864e5);
 function daysBefore(day: string, n: number) {
@@ -108,7 +108,7 @@ export async function startUpload(v: Viewer, body: { idea?: unknown; caption?: u
   if (v.guest) return { ok: false, status: 401, error: "Sign in to post a video." };
   if (!(await getNickname(v.owner))) return { ok: false, status: 409, error: "Pick your leaderboard name first." };
   const ideaId = String(body.idea ?? "");
-  if (!IDEAS.some((i) => i.id === ideaId)) return { ok: false, status: 400, error: "Pick which idea you did." };
+  if (!IDEAS.some((i) => i.id === ideaId)) return { ok: false, status: 400, error: "Pick which strategy you practised." };
   const type = String(body.type ?? "");
   const ext = VIDEO_TYPES[type];
   if (!ext) return { ok: false, status: 400, error: "Use an MP4, MOV or WebM video." };

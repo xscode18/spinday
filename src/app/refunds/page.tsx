@@ -13,7 +13,7 @@ export default function Refunds() {
         <p>Last updated: {LEGAL_UPDATED}.</p>
 
         <h2>All sales are final</h2>
-        <p>Spins and the unlimited monthly plan are digital and are delivered the moment you pay. Because of that, all sales are final and we don&apos;t give refunds, including for unused spins, for unused time on the monthly plan, or because an idea didn&apos;t earn you money.</p>
+        <p>Spins and the unlimited monthly plan are digital and are delivered the moment you pay. Because of that, all sales are final and we don&apos;t give refunds, including for unused spins, for unused time on the monthly plan, or because a strategy didn&apos;t work for you or you lost money trading.</p>
 
         <h2>Delivered right away</h2>
         <p>When you pay, you ask us to deliver your spins or start your plan immediately. Where the law gives you a period to change your mind about an online purchase (for example the 14-day withdrawal right in the EU and UK), you agree that this right ends once the digital content has been delivered.</p>
